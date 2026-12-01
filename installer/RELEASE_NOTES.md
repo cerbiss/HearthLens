@@ -26,12 +26,12 @@ Every installer adds a desktop shortcut and can be uninstalled cleanly; your mat
 
 ## What's in this version
 
-**The app now finds the game's data by itself.** Battlegrounds rating, ranked medals, lobby tribes, shop button costs and the opponent boards behind the leaderboard are located at runtime, instead of relying on the names one game build happened to use.
+**More accurate Battlegrounds combat and cleaner overlay.**
 
-- When a Hearthstone update renames the object or a field the app reads, it looks again and carries on. The numbers come back without waiting for a Hearthlens release.
-- When a read stops giving a value (the rating stuck on `—`), the app re-reads what is there instead of keeping the stale answer for the rest of the session.
-- A discovery writes one line to `%APPDATA%\Hearthlens\hearthlens.log`, so a future break is visible instead of silent.
-- Everything stays read-only: Hearthlens opens the game for reading only and never writes to it, injects code or sends input.
+- Combat win/loss is now derived from surviving boards (hero damage remains display-only), fixing incorrect combat results.
+- Expanded combat simulation coverage for in-combat effects, including additional Timewarped minions, tokens, hero powers, anomalies, and quest rewards. Unknown/unimplemented player-level combat extras are treated as unsimulated instead of overstating confidence.
+- Overlay fixes: right-panel deck/comp card hover tooltips open to the left with full-card previews, so they no longer hide behind the panel.
+- Battlegrounds tier browser cards are larger and clearer, with high-quality 512x card art rendering.
+- Lobby panel now defaults to bottom-left.
 
 Card data and art: HearthstoneJSON and hsbg.cards. Not affiliated with Blizzard Entertainment.
-

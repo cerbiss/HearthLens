@@ -16,7 +16,14 @@
 
         <!-- Deck row: cost, rarity bar, name over card art, draw chance, count -->
         <DataTemplate x:Key="DeckTileTemplate" x:DataType="o:DeckTile">
-            <Grid Classes="tileRow" Classes.empty="{Binding Empty}" Height="24" Margin="0,0,0,2" ColumnDefinitions="26,*">
+            <Grid Classes="tileRow" Classes.empty="{Binding Empty}" Height="24" Margin="0,0,0,2" ColumnDefinitions="26,*"
+                  Background="Transparent" ToolTip.ShowDelay="120" ToolTip.Placement="Left" ToolTip.HorizontalOffset="-6">
+                <ToolTip.Tip>
+                    <StackPanel Width="248">
+                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,0,2,4" />
+                        <Image i:CardArt.Card="{Binding CardId}" Width="248" Height="372" Stretch="Uniform" />
+                    </StackPanel>
+                </ToolTip.Tip>
                 <Border Classes="cost" HorizontalAlignment="Left">
                     <TextBlock Text="{Binding Cost}" FontSize="12.5" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
@@ -212,7 +219,7 @@
         <!-- Comp card list row -->
         <DataTemplate x:Key="CompCardTemplate" x:DataType="o:CompCardTile">
             <Grid Classes="compCard" Classes.owned="{Binding Owned}" Height="22" Margin="0,0,0,2" ColumnDefinitions="24,*"
-                  ToolTip.ShowDelay="150">
+                  Background="Transparent" ToolTip.ShowDelay="120" ToolTip.Placement="Left" ToolTip.HorizontalOffset="-6">
                 <ToolTip.Tip>
                     <StackPanel Width="248">
                         <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,0,2,4" />
@@ -261,24 +268,34 @@
         </DataTemplate>
 
         <DataTemplate x:Key="BrowserCardTemplate" x:DataType="o:BrowserCard">
-            <Panel Width="92" Margin="2" ToolTip.ShowDelay="120">
+            <Border Width="150" Margin="4" Padding="5" CornerRadius="10" Background="{DynamicResource Row}" BorderBrush="{DynamicResource Border}"
+                    BorderThickness="1" ToolTip.ShowDelay="120" ToolTip.Placement="Top">
                 <ToolTip.Tip>
-                    <StackPanel Width="248">
-                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,0,2,4" />
-                        <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="248" Height="340" Stretch="Uniform" />
+                    <StackPanel Width="300">
+                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,0,2,6" />
+                        <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="300" Height="412" Stretch="Uniform"
+                               RenderOptions.BitmapInterpolationMode="HighQuality" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="92" Height="128" Stretch="Uniform"
-                       Classes="zoomImg" RenderTransformOrigin="1,0.5" />
-                <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="{DynamicResource Accent}" CornerRadius="5"
-                        Padding="6,0" Margin="0,0,0,2" IsVisible="{Binding InComp}">
-                    <TextBlock Text="In plan" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource OnMarigold}" />
-                </Border>
-            </Panel>
+                <StackPanel>
+                    <Panel>
+                        <Border CornerRadius="6" ClipToBounds="True" Background="#1A120A">
+                            <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="138" Height="190" Stretch="Uniform"
+                                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+                        </Border>
+                        <Border VerticalAlignment="Top" HorizontalAlignment="Right" Background="{DynamicResource Accent}" CornerRadius="5"
+                                Padding="6,1" Margin="0,4,4,0" IsVisible="{Binding InComp}">
+                            <TextBlock Text="In plan" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource OnMarigold}" />
+                        </Border>
+                    </Panel>
+                    <TextBlock Text="{Binding Name}" FontSize="10.5" FontWeight="Medium" TextTrimming="CharacterEllipsis" Margin="2,6,2,1"
+                               ToolTip.Tip="{Binding Name}" />
+                </StackPanel>
+            </Border>
         </DataTemplate>
 
         <DataTemplate x:Key="LobbyMinionTemplate" x:DataType="o:LobbyMinion">
-            <Grid Width="78" Margin="2,0" RowDefinitions="Auto,Auto" ToolTip.ShowDelay="120">
+            <Grid Width="78" Margin="2,0" RowDefinitions="Auto,Auto" ToolTip.ShowDelay="120" ToolTip.Placement="Left">
                 <ToolTip.Tip>
                     <StackPanel Width="248">
                         <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="248" Height="340" Stretch="Uniform" />
@@ -671,8 +688,8 @@
                         </Border>
 
                         <!-- Minion browser for the selected tier -->
-                        <Border Classes="overlayCard" Background="{DynamicResource OverlayPanelSolid}" Margin="0,6,0,0" Padding="12,10"
-                                HorizontalAlignment="Left" MaxWidth="900" o:OverlayHit.Interactive="True"
+                        <Border Classes="overlayCard" Background="{DynamicResource OverlayPanelSolid}" Margin="0,6,0,0" Padding="14,12"
+                                HorizontalAlignment="Left" MaxWidth="1180" o:OverlayHit.Interactive="True"
                                 IsVisible="{Binding Browser, Converter={StaticResource Truthy}}">
                             <DockPanel>
                                 <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
@@ -959,7 +976,7 @@
                 </o:MovablePanel>
 
                 <!-- ============ Battlegrounds: lobby list (bottom-right) ============ -->
-                <o:MovablePanel Id="lobby" Title="Lobby" Shown="{Binding ShowLobby}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,14">
+                <o:MovablePanel Id="lobby" Title="Lobby" Shown="{Binding ShowLobby}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,14">
                     <Border Classes="overlayCard" Width="230" Padding="12,9,12,8">
                         <StackPanel>
                             <Grid Margin="0,0,0,6">

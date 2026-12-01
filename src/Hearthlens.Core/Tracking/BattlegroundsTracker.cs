@@ -321,11 +321,11 @@ public sealed class BattlegroundsTracker : IPowerListener
         }
 
         _combatActivityAt = Environment.TickCount64;
-        if (_boardCaptured || _boardsSnapshotted)
-        {
-            _localAlive = Minions(game, game.LocalPlayerId).Count();
-            _opponentAlive = Minions(game, game.OpponentPlayerId).Count();
-        }
+        // Every block that ends during the fight leaves the board it resolved, so after the last one these are the
+        // survivors. Keep counting even before the boards are captured: a start-of-combat wipe can end the fight
+        // before the first regular attack.
+        _localAlive = Minions(game, game.LocalPlayerId).Count();
+        _opponentAlive = Minions(game, game.OpponentPlayerId).Count();
     }
 
     public BattlegroundsView BuildView(GameState game)
@@ -544,8 +544,10 @@ public sealed class BattlegroundsTracker : IPowerListener
         _combatOdds = null;
         Interlocked.Increment(ref _simulationGeneration);
         _pendingDamage = -1;
-        _localAlive = 0;
-        _opponentAlive = 0;
+        // Baseline for the result when the fight logs no blocks at all (both boards empty, or only 0-Attack
+        // minions): a draw. Every block end then refreshes these to the board it left behind.
+        _localAlive = Minions(game, game.LocalPlayerId).Count();
+        _opponentAlive = Minions(game, game.OpponentPlayerId).Count();
         _combatOpponent = game.OpponentPlayerEntity?.GetInt(GameTag.CurrentCombatPlayerId) ?? 0;
         _localHealthAtCombat = Durability(game.LocalHero);
         _opponentHealthAtCombat = Durability(LeaderboardHero(game, _combatOpponent));
@@ -567,8 +569,10 @@ public sealed class BattlegroundsTracker : IPowerListener
         // heal (or armor gain) cannot erase it or flip a decided win/loss into a tie.
         var taken = Math.Max(combat.DamageTaken, Math.Max(0, _localHealthAtCombat - Durability(game.LocalHero)));
         var dealt = Math.Max(combat.DamageDealt, Math.Max(0, _opponentHealthAtCombat - Durability(LeaderboardHero(game, combat.OpponentPlayerId))));
-        var result = taken > 0 ? "Loss" : dealt > 0 ? "Win" : combat.Result;
-        _combats[_pendingDamage] = combat with { DamageTaken = taken, DamageDealt = dealt, Result = result };
+        // The result comes from who had minions left at the end of the fight, not from hero health: a tie is a
+        // real outcome (both boards wiped, or both only had 0-Attack minions) and combat effects can damage a
+        // hero without deciding the fight. Only the damage numbers below are read from health.
+        _combats[_pendingDamage] = combat with { DamageTaken = taken, DamageDealt = dealt };
     }
 
     private static int Durability(Entity? hero) => hero is null ? 0 : hero.Health + hero.GetInt(GameTag.Armor);

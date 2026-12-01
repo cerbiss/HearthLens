@@ -162,6 +162,86 @@ public sealed class CaptureTests
         Assert.Equal(0, tracker.BuildView(game).CombatOdds!.Unsimulated);
     }
 
+    [Fact]
+    public void A_win_where_our_hero_loses_health_is_still_a_win()
+    {
+        var log = CombatLog()
+            .Block("ATTACK", Ref(30, "Risen Rider", "BG25_001", Me))
+            .Tag(Ref(40, "Rescue Bot", "BG36_854", Them), "ZONE", "GRAVEYARD")
+            .End()
+            .CombatEnds()
+            // A combat effect damages our hero even though our board survived.
+            .Tag(Ref(80, "Me", "BG_HERO_ME", Me), "HEALTH", "25");
+
+        var (game, tracker) = log.Replay(Cards);
+
+        var combat = Assert.Single(tracker.BuildView(game).Combats);
+        Assert.Equal("Win", combat.Result);
+        Assert.Equal(5, combat.DamageTaken);
+        Assert.Equal(0, combat.DamageDealt);
+    }
+
+    [Fact]
+    public void A_tie_where_both_heroes_lose_health_stays_a_tie()
+    {
+        var log = CombatLog()
+            .Block("ATTACK", Ref(30, "Risen Rider", "BG25_001", Me))
+            .Tag(Ref(30, "Risen Rider", "BG25_001", Me), "ZONE", "GRAVEYARD")
+            .Tag(Ref(40, "Rescue Bot", "BG36_854", Them), "ZONE", "GRAVEYARD")
+            .End()
+            .CombatEnds()
+            .Tag(Ref(80, "Me", "BG_HERO_ME", Me), "HEALTH", "25")
+            .Tag(Ref(90, "Opponent", "BG_HERO_THEM", Them), "HEALTH", "25");
+
+        var (game, tracker) = log.Replay(Cards);
+
+        var combat = Assert.Single(tracker.BuildView(game).Combats);
+        Assert.Equal("Tie", combat.Result);
+        Assert.Equal(5, combat.DamageTaken);
+        Assert.Equal(5, combat.DamageDealt);
+    }
+
+    [Fact]
+    public void A_start_of_combat_wipe_before_the_first_attack_still_reports_the_winner()
+    {
+        // Their start-of-combat trigger destroys our only minion; no regular ATTACK block ever happens.
+        var log = CombatLog()
+            .Block("TRIGGER", Ref(40, "Rescue Bot", "BG36_854", Them))
+            .Tag(Ref(30, "Risen Rider", "BG25_001", Me), "ZONE", "GRAVEYARD")
+            .End()
+            .CombatEnds();
+
+        var (game, tracker) = log.Replay(Cards);
+
+        Assert.Equal("Loss", Assert.Single(tracker.BuildView(game).Combats).Result);
+    }
+
+    [Fact]
+    public void A_wiped_opponent_board_is_a_win()
+    {
+        var log = CombatLog()
+            .Block("ATTACK", Ref(30, "Risen Rider", "BG25_001", Me))
+            .Tag(Ref(40, "Rescue Bot", "BG36_854", Them), "ZONE", "GRAVEYARD")
+            .End()
+            .CombatEnds();
+
+        var (game, tracker) = log.Replay(Cards);
+
+        Assert.Equal("Win", Assert.Single(tracker.BuildView(game).Combats).Result);
+    }
+
+    /// <summary>A combat with both heroes known (the opponent via the Battlegrounds combat tag).</summary>
+    private static PowerLog CombatLog() => new PowerLog()
+        .BattlegroundsGame()
+        .Tag("2", "HERO_ENTITY", "80")
+        .Entity(80, "BG_HERO_ME", Me, "PLAY", "HERO", ("PLAYER_ID", Me.ToString()), ("HEALTH", "30"))
+        .Entity(90, "BG_HERO_THEM", Them, "SETASIDE", "HERO",
+                ("PLAYER_ID", Them.ToString()), ("PLAYER_LEADERBOARD_PLACE", "2"), ("HEALTH", "30"))
+        .Tag("3", "BACON_CURRENT_COMBAT_PLAYER_ID", Them.ToString())
+        .Minion(30, "BG25_001", Me, 1, 4, 4)
+        .Minion(40, "BG36_854", Them, 1, 2, 1)
+        .CombatStarts();
+
     private static string Ref(int id, string name, string cardId, int player) =>
         $"[entityName={name} id={id} zone=PLAY zonePos=1 cardId={cardId} player={player}]";
 
@@ -234,6 +314,8 @@ public sealed class CaptureTests
                    [("ZONE_POSITION", position.ToString()), ("ATK", attack.ToString()), ("HEALTH", health.ToString()), .. tags]);
 
         public PowerLog CombatStarts() => Power("TAG_CHANGE Entity=GameEntity tag=BOARD_VISUAL_STATE value=2 ");
+
+        public PowerLog CombatEnds() => Power("TAG_CHANGE Entity=GameEntity tag=BOARD_VISUAL_STATE value=1 ");
 
         public PowerLog Block(string type, string entity) =>
             Power($"BLOCK_START BlockType={type} Entity={entity} EffectCardId=System.Collections.Generic.List`1[System.String] EffectIndex=0 Target=0 SubOption=-1 ");

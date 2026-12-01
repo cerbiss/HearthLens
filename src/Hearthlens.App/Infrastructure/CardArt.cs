@@ -17,6 +17,9 @@ public enum ArtKind
     /// <summary>Square card art crop, used for hero portraits.</summary>
     Portrait,
 
+    /// <summary>Full constructed card render.</summary>
+    Card,
+
     /// <summary>Full Battlegrounds card render.</summary>
     BattlegroundsCard,
 
@@ -64,6 +67,7 @@ public static class CardArt
 
     public static readonly DependencyProperty TileProperty = Register("Tile", ArtKind.Tile);
     public static readonly DependencyProperty PortraitProperty = Register("Portrait", ArtKind.Portrait);
+    public static readonly DependencyProperty CardProperty = Register("Card", ArtKind.Card);
     public static readonly DependencyProperty BattlegroundsCardProperty = Register("BattlegroundsCard", ArtKind.BattlegroundsCard);
     public static readonly DependencyProperty SplashProperty = Register("Splash", ArtKind.Splash);
 
@@ -71,6 +75,8 @@ public static class CardArt
     public static void SetTile(DependencyObject d, string? value) => d.SetValue(TileProperty, value);
     public static string? GetPortrait(DependencyObject d) => (string?)d.GetValue(PortraitProperty);
     public static void SetPortrait(DependencyObject d, string? value) => d.SetValue(PortraitProperty, value);
+    public static string? GetCard(DependencyObject d) => (string?)d.GetValue(CardProperty);
+    public static void SetCard(DependencyObject d, string? value) => d.SetValue(CardProperty, value);
     public static string? GetBattlegroundsCard(DependencyObject d) => (string?)d.GetValue(BattlegroundsCardProperty);
     public static void SetBattlegroundsCard(DependencyObject d, string? value) => d.SetValue(BattlegroundsCardProperty, value);
     public static string? GetSplash(DependencyObject d) => (string?)d.GetValue(SplashProperty);
@@ -108,6 +114,7 @@ public static class CardArt
     {
         ArtKind.Tile => TileProperty,
         ArtKind.Portrait => PortraitProperty,
+        ArtKind.Card => CardProperty,
         ArtKind.Splash => SplashProperty,
         _ => BattlegroundsCardProperty,
     };
@@ -179,10 +186,12 @@ public static class CardArt
         {
             ArtKind.Tile => ($"https://art.hearthstonejson.com/v1/tiles/{cardId}.png", "png"),
             ArtKind.Portrait => ($"https://art.hearthstonejson.com/v1/256x/{cardId}.jpg", "jpg"),
+            ArtKind.Card => ($"https://art.hearthstonejson.com/v1/render/latest/{Locale}/512x/{cardId}.png", "png"),
             ArtKind.Splash => ($"https://art.hearthstonejson.com/v1/512x/{cardId}.jpg", "jpg"),
-            _ => ($"https://art.hearthstonejson.com/v1/bgs/latest/{Locale}/256x/{cardId}.png", "png"),
+            _ => ($"https://art.hearthstonejson.com/v1/bgs/latest/{Locale}/512x/{cardId}.png", "png"),
         };
-        var dir = Path.Combine(AppPaths.Images, kind.ToString().ToLowerInvariant());
+        var dirName = kind is ArtKind.Card or ArtKind.BattlegroundsCard ? $"{kind.ToString().ToLowerInvariant()}-512" : kind.ToString().ToLowerInvariant();
+        var dir = Path.Combine(AppPaths.Images, dirName);
         var file = Path.Combine(dir, $"{cardId}.{ext}");
         ImageSource? image = null;
         if (Unreadable.ContainsKey(Key(kind, cardId)))
@@ -316,7 +325,13 @@ public static class CardArt
         bitmap.BeginInit();
         bitmap.CacheOption = BitmapCacheOption.OnLoad;
         bitmap.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-        bitmap.DecodePixelWidth = kind switch { ArtKind.Tile => 256, ArtKind.Splash => 512, _ => 200 };
+        bitmap.DecodePixelWidth = kind switch
+        {
+            ArtKind.Tile => 256,
+            ArtKind.Portrait => 256,
+            ArtKind.Card or ArtKind.BattlegroundsCard or ArtKind.Splash => 512,
+            _ => 256,
+        };
         bitmap.UriSource = new Uri(file);
         bitmap.EndInit();
         bitmap.Freeze();

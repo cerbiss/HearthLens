@@ -43,7 +43,15 @@
 
         <!-- Deck row: cost, rarity bar, name over card art, draw chance, count -->
         <DataTemplate x:Key="DeckTileTemplate" DataType="{x:Type o:DeckTile}">
-            <Grid x:Name="RowRoot" Height="24" Margin="0,0,0,2">
+            <Grid x:Name="RowRoot" Height="24" Margin="0,0,0,2" ToolTipService.InitialShowDelay="120" ToolTipService.ShowDuration="30000">
+                <Grid.ToolTip>
+                    <ToolTip Placement="Left" HorizontalOffset="-8" VerticalOffset="-20">
+                        <StackPanel Width="256">
+                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,0,2,6" />
+                            <Image i:CardArt.Card="{Binding CardId}" Width="256" Height="384" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </StackPanel>
+                    </ToolTip>
+                </Grid.ToolTip>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="26" />
                     <ColumnDefinition Width="*" />
@@ -127,26 +135,28 @@
         <!-- Tavern tier chip: current tier filled, click opens the minion browser -->
         <DataTemplate x:Key="TierTemplate" DataType="{x:Type o:TierButton}">
             <Button Command="{Binding DataContext.SelectTier, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Tier}"
-                    Cursor="Hand" Margin="0,0,3,0" ToolTip="Click to see this tier's minions in your lobby. Filled = your tavern tier." Focusable="False">
+                    Cursor="Hand" Margin="0,0,4,0" ToolTip="Click to browse this tavern tier's minions." Focusable="False">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Chip" Width="24" Height="24" CornerRadius="12" Background="{StaticResource Surface3}"
-                                BorderBrush="Transparent" BorderThickness="1.5">
-                            <TextBlock x:Name="Num" Text="{Binding Tier}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Muted}"
+                        <Border x:Name="Chip" Width="30" Height="30" CornerRadius="15" Background="{StaticResource Surface3}"
+                                BorderBrush="{StaticResource Border}" BorderThickness="1">
+                            <TextBlock x:Name="Num" Text="{Binding Tier}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource Muted}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource AccentLine}" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Chip" Property="Background" Value="{StaticResource AccentSoft}" />
                                 <Setter TargetName="Num" Property="Foreground" Value="{StaticResource Text}" />
                             </Trigger>
                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                                 <Setter TargetName="Chip" Property="Background" Value="{StaticResource Accent}" />
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Accent}" />
                                 <Setter TargetName="Num" Property="Foreground" Value="{StaticResource OnAccent}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                 <Setter TargetName="Chip" Property="BorderBrush" Value="{StaticResource Text}" />
-                                <Setter TargetName="Num" Property="Foreground" Value="{StaticResource Text}" />
+                                <Setter TargetName="Chip" Property="BorderThickness" Value="1.5" />
                             </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -410,12 +420,12 @@
 
         <!-- Comp card list row -->
         <DataTemplate x:Key="CompCardTemplate" DataType="{x:Type o:CompCardTile}">
-            <Grid x:Name="RowRoot" Height="22" Margin="0,0,0,2" Opacity="0.7" ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="30000">
+            <Grid x:Name="RowRoot" Height="22" Margin="0,0,0,2" Opacity="0.7" ToolTipService.InitialShowDelay="120" ToolTipService.ShowDuration="30000">
                 <Grid.ToolTip>
-                    <ToolTip Placement="Mouse">
-                        <StackPanel Width="248">
-                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,0,2,4" />
-                            <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="248" Height="340" Stretch="Uniform" />
+                    <ToolTip Placement="Left" HorizontalOffset="-8" VerticalOffset="-20">
+                        <StackPanel Width="256">
+                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,0,2,6" />
+                            <Image i:CardArt.Card="{Binding CardId}" Width="256" Height="384" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                         </StackPanel>
                     </ToolTip>
                 </Grid.ToolTip>
@@ -489,22 +499,26 @@
         </DataTemplate>
 
         <DataTemplate x:Key="BrowserCardTemplate" DataType="{x:Type o:BrowserCard}">
-            <Grid Width="92" Margin="2" ToolTipService.InitialShowDelay="120" ToolTipService.ShowDuration="30000">
-                <Grid.ToolTip>
-                    <ToolTip Placement="Mouse">
-                        <StackPanel Width="248">
-                            <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,0,2,4" />
-                            <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="248" Height="340" Stretch="Uniform" />
+            <StackPanel Width="118" Margin="4" ToolTipService.InitialShowDelay="100" ToolTipService.ShowDuration="30000">
+                <StackPanel.ToolTip>
+                    <ToolTip Placement="Right" HorizontalOffset="8" VerticalOffset="-10">
+                        <StackPanel Width="280">
+                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="2,0,2,6" />
+                            <Image i:CardArt.Card="{Binding CardId}" Width="280" Height="420" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
                         </StackPanel>
                     </ToolTip>
-                </Grid.ToolTip>
-                <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="92" Height="128" Stretch="Uniform"
-                       Style="{StaticResource ZoomImage}" RenderTransformOrigin="1,0.5" />
-                <Border x:Name="Tag" VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="{StaticResource Accent}" CornerRadius="5"
-                        Padding="6,0" Margin="0,0,0,2" Visibility="Collapsed">
-                    <TextBlock Text="In plan" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource OnAccent}" />
-                </Border>
-            </Grid>
+                </StackPanel.ToolTip>
+                <Grid>
+                    <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="118" Height="162" Stretch="Uniform"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Border x:Name="Tag" VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="{StaticResource Accent}" CornerRadius="5"
+                            Padding="6,1" Margin="0,0,0,4" Visibility="Collapsed">
+                        <TextBlock Text="In plan" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource OnAccent}" />
+                    </Border>
+                </Grid>
+                <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center"
+                           Margin="0,2,0,0" MaxHeight="30" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding InComp}" Value="True">
                     <Setter TargetName="Tag" Property="Visibility" Value="Visible" />
@@ -513,12 +527,12 @@
         </DataTemplate>
 
         <DataTemplate x:Key="LobbyMinionTemplate" DataType="{x:Type o:LobbyMinion}">
-            <Grid Width="78" Margin="2,0" ToolTipService.InitialShowDelay="120" ToolTipService.ShowDuration="30000">
+            <Grid Width="84" Margin="2,0" ToolTipService.InitialShowDelay="100" ToolTipService.ShowDuration="30000">
                 <Grid.ToolTip>
-                    <ToolTip Placement="Mouse">
-                        <StackPanel Width="248">
-                            <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="248" Height="340" Stretch="Uniform" />
-                            <TextBlock Text="{Binding Keywords}" FontSize="11" TextWrapping="Wrap" Margin="2,4,2,0" />
+                    <ToolTip Placement="Top" VerticalOffset="-8">
+                        <StackPanel Width="280">
+                            <Image i:CardArt.Card="{Binding CardId}" Width="280" Height="420" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <TextBlock Text="{Binding Keywords}" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="2,6,2,0" />
                         </StackPanel>
                     </ToolTip>
                 </Grid.ToolTip>
@@ -526,9 +540,9 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="78" Height="108" Stretch="Uniform"
-                       Style="{StaticResource ZoomImage}" RenderTransformOrigin="1,0.5" />
-                <Border x:Name="Gold" Width="78" Height="108" BorderBrush="{StaticResource TierS}" BorderThickness="2" CornerRadius="6" Visibility="Collapsed" />
+                <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="84" Height="116" Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5" />
+                <Border x:Name="Gold" Width="84" Height="116" BorderBrush="{StaticResource TierS}" BorderThickness="2" CornerRadius="6" Visibility="Collapsed" />
                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
                     <TextBlock Text="{Binding Attack}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource TierS}" />
                     <TextBlock Text=" / " FontSize="12" Foreground="{StaticResource Faint}" />
@@ -1149,7 +1163,7 @@
             </o:MovablePanel>
 
             <!-- ============ Battlegrounds: lobby list (bottom-right) ============ -->
-            <o:MovablePanel Id="lobby" Title="Lobby" Shown="{Binding ShowLobby}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,14">
+            <o:MovablePanel Id="lobby" Title="Lobby" Shown="{Binding ShowLobby}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,14">
                 <Border Style="{StaticResource OverlayCard}" Width="230" Padding="12,9,12,8">
                     <StackPanel>
                         <Grid Margin="0,0,0,6">

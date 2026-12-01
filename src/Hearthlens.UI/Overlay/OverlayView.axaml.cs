@@ -214,7 +214,14 @@ public partial class OverlayView : UserControl
     {
         foreach (var panel in _panels)
         {
-            panel.Apply(Settings.Panels.GetValueOrDefault(panel.Id), _layoutSize);
+            var placement = Settings.Panels.GetValueOrDefault(panel.Id);
+            if (panel.Id == "lobby" && placement is { X: > 0.55, Y: > 0.55 })
+            {
+                Settings.Panels.Remove(panel.Id);
+                placement = null;
+            }
+
+            panel.Apply(placement, _layoutSize);
         }
     }
 

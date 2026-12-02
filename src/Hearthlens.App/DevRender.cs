@@ -17,6 +17,9 @@ namespace Hearthlens.App;
 /// </summary>
 public partial class App
 {
+    /// <summary>HEARTHLENS_RENDER_SITE=1: the website's screenshots, in English, at twice the size, without the consent banner.</summary>
+    private static bool RenderForSite => Environment.GetEnvironmentVariable("HEARTHLENS_RENDER_SITE") == "1";
+
     private void PrepareOffscreenRender()
     {
         _overlay.Offscreen = true;
@@ -39,6 +42,11 @@ public partial class App
         await _mainViewModel.RefreshAsync();
         _session.Cards = _cards;
         _mainViewModel.Busy = string.Empty;
+        if (RenderForSite)
+        {
+            _mainViewModel.PoolAvailable = false;
+        }
+
         try
         {
             foreach (var page in new[] { "Overview", "Battlegrounds", "Constructed", "History", "Settings" })
@@ -48,6 +56,11 @@ public partial class App
                 _main.UpdateLayout();
                 Save(_main, Path.Combine(folder, $"main-{page.ToLowerInvariant()}.png"));
             }
+
+            _main.ShowSeasonComps();
+            await Task.Delay(2500);
+            _main.UpdateLayout();
+            Save(_main, Path.Combine(folder, "main-comps.png"));
 
             _main.ShowPage("Constructed");
             foreach (var tab in new[] { "Tiers", "Top" })
@@ -61,7 +74,7 @@ public partial class App
             _main.ShowConstructedTab("Decks");
 
             // The stats pool banner and switch, as a first start shows them (settings are not changed).
-            if (_settings.PoolConsent is null)
+            if (_settings.PoolConsent is null && !RenderForSite)
             {
                 _mainViewModel.PoolAvailable = true;
                 foreach (var page in new[] { "Overview", "Settings" })
@@ -119,7 +132,8 @@ public partial class App
     {
         var width = (int)Math.Ceiling(element.ActualWidth);
         var height = (int)Math.Ceiling(element.ActualHeight);
-        var bitmap = new RenderTargetBitmap(Math.Max(1, width), Math.Max(1, height), 96, 96, PixelFormats.Pbgra32);
+        var scale = RenderForSite ? 2 : 1;
+        var bitmap = new RenderTargetBitmap(Math.Max(1, width) * scale, Math.Max(1, height) * scale, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
         bitmap.Render(element);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));

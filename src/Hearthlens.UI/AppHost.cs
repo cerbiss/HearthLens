@@ -138,7 +138,7 @@ public sealed class AppHost : IDisposable
 
             Main.Busy = "Loading card data…";
             Cards = await CardDb.LoadAsync(locale, Http);
-            CardArt.FallbackUrl = id => Cards.BgCards.ImageUrl(id);
+            CardArt.FallbackUrl = id => Cards.FallbackImageUrl(id);
             if (Cards.Count == 0 && locale != "enUS")
             {
                 Cards = await CardDb.LoadAsync("enUS", Http);
@@ -334,10 +334,13 @@ public sealed class AppHost : IDisposable
             return null;
         }
 
-        var log = HearthstoneInstall.AllLogSessions(InstallDirectory).Reverse()
-            .SelectMany(d => new[] { Path.Combine(d, "Power.log"), Path.Combine(d, "Power_old.log") })
-            .Where(File.Exists)
-            .FirstOrDefault(f => ReadShared(f).Take(30_000).Any(x => x.Contains("GameType=GT_BATTLEGROUNDS", StringComparison.Ordinal)));
+        // HEARTHLENS_REPLAY_LOG picks an earlier game for screenshots; otherwise the latest Battlegrounds log is used.
+        var log = Environment.GetEnvironmentVariable("HEARTHLENS_REPLAY_LOG") is { Length: > 0 } chosen && File.Exists(chosen)
+            ? chosen
+            : HearthstoneInstall.AllLogSessions(InstallDirectory).Reverse()
+                .SelectMany(d => new[] { Path.Combine(d, "Power.log"), Path.Combine(d, "Power_old.log") })
+                .Where(File.Exists)
+                .FirstOrDefault(f => ReadShared(f).Take(30_000).Any(x => x.Contains("GameType=GT_BATTLEGROUNDS", StringComparison.Ordinal)));
         if (log is null)
         {
             return null;

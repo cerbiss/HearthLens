@@ -244,6 +244,61 @@ public sealed class PickSettingsTests
     }
 
     [Fact]
+    public void Season_guides_lead_and_replace_older_comps_of_their_tribe()
+    {
+        var cards = Advisor(CompMode.Manual).Cards;
+        MetaComp Older(string id, string tribe, double placement, params string[] core) => new(
+            id, id, "S", "Easy", [tribe], core.Select(c => new MetaCompCard(c, "CORE")).ToList(), null, null,
+            placement, new Dictionary<int, double>(), new Dictionary<string, (int, double)>());
+
+        // Older comps place far better than the stand-in a guide is ranked with, and fill the two slots of their tribe.
+        var comps = new List<MetaComp>
+        {
+            Older("beast_old_one", "BEAST", 3.0, "BEAST_CORE"),
+            Older("beast_old_two", "BEAST", 3.1, "BEAST_CORE_2"),
+            Older("murloc_old", "MURLOC", 3.2, "MURLOC_CORE"),
+            Older("demon_rotated", "DEMON", 2.0, "DEMON_CORE", "GONE_FROM_THE_POOL"),
+            Older("beast_new", "BEAST", 3.6, "BEAST_CORE", "BEAST_CORE_2") with { Source = "guide", PowerLevel = "A" },
+        };
+        var meta = new BattlegroundsMeta(
+            new Dictionary<int, IReadOnlyDictionary<string, MetaHero>> { [100] = new Dictionary<string, MetaHero>() },
+            [],
+            comps,
+            new Dictionary<string, MetaTrinket>(),
+            new Dictionary<int, IReadOnlyDictionary<string, MetaCard>>(),
+            new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        var shown = new BattlegroundsAdvisor { Meta = meta, CompMode = CompMode.Manual }
+            .Enrich(View(["BEAST", "MURLOC", "DEMON"], 6) with { Board = [], Hand = [] }, null, cards)
+            .Comps.Select(c => c.Id)
+            .ToList();
+
+        // The guide leads; murlocs have no guide so the older comp stays; the comp that lost half its core cards is gone.
+        Assert.Equal(["beast_new", "murloc_old"], shown);
+    }
+
+    [Fact]
+    public void The_tier_list_puts_season_guides_first_and_leaves_out_comps_that_cannot_be_built()
+    {
+        var cards = Advisor(CompMode.Manual).Cards;
+        MetaComp Entry(string id, string tribe, double placement, params string[] core) => new(
+            id, id, "S", "Easy", [tribe], core.Select(c => new MetaCompCard(c, "CORE")).ToList(), null, null,
+            placement, new Dictionary<int, double>(), new Dictionary<string, (int, double)>());
+
+        var listed = BattlegroundsAdvisor.TierListComps(
+            [
+                Entry("beast_old", "BEAST", 3.0, "BEAST_CORE"),
+                Entry("murloc_old", "MURLOC", 3.2, "MURLOC_CORE"),
+                Entry("demon_gone", "DEMON", 2.0, "GONE_FROM_THE_POOL"),
+                Entry("beast_new", "BEAST", 3.6, "BEAST_CORE_2") with { Source = "guide", PowerLevel = "A" },
+            ],
+            cards,
+            c => c.AveragePlacement);
+
+        Assert.Equal(["beast_new", "murloc_old"], listed.Select(c => c.Id));
+    }
+
+    [Fact]
     public void A_chosen_tribe_puts_its_comps_first()
     {
         var (advisor, cards) = Advisor(CompMode.Manual);

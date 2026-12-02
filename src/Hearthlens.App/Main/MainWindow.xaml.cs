@@ -177,13 +177,14 @@ public partial class MainWindow : Window
         }
 
         HeroTierCard.Visibility = TabHeroes.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        SeasonCompCard.Visibility = TabSeason.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         CompTierCard.Visibility = TabComps.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         TrinketTierCard.Visibility = TabTrinkets.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         CardStatsCard.Visibility = TabCards.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         MyHeroesCard.Visibility = TabMine.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (sender is RadioButton { IsChecked: true })
         {
-            Reveal(new FrameworkElement[] { HeroTierCard, CompTierCard, TrinketTierCard, CardStatsCard, MyHeroesCard }.First(c => c.Visibility == Visibility.Visible), 8);
+            Reveal(new FrameworkElement[] { HeroTierCard, SeasonCompCard, CompTierCard, TrinketTierCard, CardStatsCard, MyHeroesCard }.First(c => c.Visibility == Visibility.Visible), 8);
         }
     }
 
@@ -207,6 +208,23 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Opens a Constructed tab: "Decks", "Tiers" or "Top" (used by the UI render check).</summary>
+    /// <summary>Opens the comp list and scrolls it to the top of the page (off-screen rendering).</summary>
+    public void ShowSeasonComps()
+    {
+        ShowPage("Battlegrounds");
+        TabSeason.IsChecked = true;
+        UpdateLayout();
+        for (DependencyObject? node = TabSeason; node is not null; node = System.Windows.Media.VisualTreeHelper.GetParent(node))
+        {
+            if (node is System.Windows.Controls.ScrollViewer { Content: UIElement content } scroll)
+            {
+                var top = TabSeason.TranslatePoint(new Point(0, 0), content).Y;
+                scroll.ScrollToVerticalOffset(Math.Max(0, top - 56));
+                break;
+            }
+        }
+    }
+
     public void ShowConstructedTab(string tab) => (tab switch
     {
         "Tiers" => TabMetaTiers,

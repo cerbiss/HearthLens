@@ -275,6 +275,13 @@ public sealed partial class MainViewModel : Observable
 
     public bool HasCompTiers => _compTiers.Count > 0;
 
+    private IReadOnlyList<MetaCompRow> _seasonComps = Array.Empty<MetaCompRow>();
+
+    /// <summary>The comps to build: this season's guides first, then older comps that can still be played.</summary>
+    public IReadOnlyList<MetaCompRow> SeasonComps { get => _seasonComps; private set { if (Set(ref _seasonComps, value)) Raise(nameof(HasSeasonComps)); } }
+
+    public bool HasSeasonComps => _seasonComps.Count > 0;
+
     private IReadOnlyList<MetaTrinketRow> _trinketTiers = Array.Empty<MetaTrinketRow>();
     private IReadOnlyList<MetaCardRow> _cardTiers = Array.Empty<MetaCardRow>();
     private int _cardTier = 1;
@@ -521,6 +528,23 @@ public sealed partial class MainViewModel : Observable
                 worst - best < 0.01 ? 1 : 1 - ((h.AveragePosition - best) / (worst - best) * 0.85),
                 h.Top4Rate > 0 ? h.Top4Rate.ToString("P0", CultureInfo.CurrentCulture) : string.Empty,
                 h.FirstRate > 0 ? h.FirstRate.ToString("P0", CultureInfo.CurrentCulture) : string.Empty))
+            .ToList();
+
+        double PlacementOf(MetaComp c) => c.PlacementAtMmr.TryGetValue(Bracket, out var at) ? at : c.AveragePlacement;
+        var listed = BattlegroundsAdvisor.TierListComps(meta.Comps, _cards, PlacementOf);
+        var measured = listed.Where(c => c.Measured).Select(PlacementOf).ToList();
+        var lowest = measured.Count > 0 ? measured.Min() : 3;
+        var highest = measured.Count > 0 ? measured.Max() : 5;
+        SeasonComps = listed.Select((c, i) => new MetaCompRow(
+                i + 1,
+                c.Name,
+                string.Join(" · ", c.Tribes.Select(t => Races.Display(t, _cards.Locale))),
+                string.IsNullOrEmpty(c.PowerLevel) ? "–" : c.PowerLevel,
+                c.Difficulty,
+                c.Measured ? PlacementOf(c).ToString("0.00", CultureInfo.CurrentCulture) : "—",
+                !c.Measured ? 0 : highest - lowest < 0.01 ? 1 : 1 - ((PlacementOf(c) - lowest) / (highest - lowest) * 0.85),
+                c.WhenToCommit ?? string.Empty,
+                string.Join(", ", c.Cards.Where(x => x.Status == "CORE").Select(x => _cards.NameOf(x.CardId)))))
             .ToList();
 
         // Final boards grouped by main tribe, from the stats pool.

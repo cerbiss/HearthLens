@@ -366,7 +366,7 @@
                         <!-- Comps -->
                         <Border Name="CompTierCard" Classes="card" IsVisible="False">
                             <StackPanel>
-                                <TextBlock Text="This season's guide comps come first, by guide tier. The rest are ranked by how players who played them finished; a dash means nobody has measured that comp yet."
+                                <TextBlock Text="This season's guide comps come first, by guide tier, then older comps you can still build for other tribes. A dash means nobody has measured that comp yet."
                                            Classes="caption" TextWrapping="Wrap" Margin="0,0,0,10" />
                                 <ItemsControl ItemsSource="{Binding CompTiers}">
                                     <ItemsControl.ItemTemplate>

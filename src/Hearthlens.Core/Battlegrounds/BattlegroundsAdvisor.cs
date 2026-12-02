@@ -130,8 +130,9 @@ public sealed class BattlegroundsAdvisor
             }
 
             var topComps = viable
-                .Select(c => (c.Name, Placement: HeroCompPlacement(c, baseId, bracket)))
-                .OrderBy(c => c.Placement)
+                .Select(c => (c.Name, c.IsGuide, Placement: HeroCompPlacement(c, baseId, bracket)))
+                .OrderBy(c => c.IsGuide ? 0 : 1)
+                .ThenBy(c => c.Placement)
                 .Take(2)
                 .Select(c => c.Name)
                 .ToList();
@@ -211,14 +212,37 @@ public sealed class BattlegroundsAdvisor
         || pick.Reason.Contains("Pair", StringComparison.Ordinal);
 
     /// <summary>
-    /// A comp is worth showing when at least one of its cards is in this patch's pool (and, outside Duos, is not a
-    /// Duos-exclusive card). Comps built only from cards the patch rotated out cannot be played. A season guide needs
-    /// all of its core cards: evergreen cards such as Brann would otherwise keep it on screen in other seasons.
+    /// A comp is worth showing while most of its core cards are in this patch's pool (and, outside Duos, are not
+    /// Duos-exclusive): the ones that are gone are simply not listed. A season guide needs all of its core cards, so
+    /// it stays off the screen in other seasons. A comp that names no core card needs at least one of its cards.
     /// </summary>
-    private static bool Playable(MetaComp comp, CardDb cards, bool duos) =>
-        comp.IsGuide
-            ? comp.Cards.Where(card => card.Status == "CORE").All(card => Available(card.CardId, cards, duos))
-            : comp.Cards.Count == 0 || comp.Cards.Any(card => Available(card.CardId, cards, duos));
+    private static bool Playable(MetaComp comp, CardDb cards, bool duos)
+    {
+        var core = comp.Cards.Where(card => card.Status == "CORE").ToList();
+        if (core.Count == 0)
+        {
+            return comp.Cards.Count == 0 || comp.Cards.Any(card => Available(card.CardId, cards, duos));
+        }
+
+        var available = core.Count(card => Available(card.CardId, cards, duos));
+        return comp.IsGuide ? available == core.Count : available * 2 > core.Count;
+    }
+
+    /// <summary>
+    /// The comps worth listing outside a game: this season's guides first (S, A, B), then older comps that can still be
+    /// played, for tribes that have no guide.
+    /// </summary>
+    public static IReadOnlyList<MetaComp> TierListComps(IEnumerable<MetaComp> comps, CardDb cards, Func<MetaComp, double> placement)
+    {
+        var playable = comps.Where(c => c.Cards.Count > 0 && Playable(c, cards, duos: false)).ToList();
+        var guideTribes = playable.Where(c => c.IsGuide).SelectMany(c => c.Tribes).ToHashSet(StringComparer.Ordinal);
+        return playable
+            .Where(c => c.IsGuide || c.Tribes.Count == 0 || !c.Tribes.All(guideTribes.Contains))
+            .OrderBy(c => c.IsGuide ? 0 : 1)
+            .ThenBy(c => c.IsGuide ? c.PowerLevel switch { "S" => 0, "A" => 1, "B" => 2, _ => 3 } : 0)
+            .ThenBy(placement)
+            .ToList();
+    }
 
     private static bool Available(string cardId, CardDb cards, bool duos) =>
         cards.InBattlegroundsPool(cardId)
@@ -281,6 +305,7 @@ public sealed class BattlegroundsAdvisor
         BattlegroundsView view, List<MetaComp> viable, string baseHero, int bracket, Dictionary<string, int> owned, CardDb cards, bool lobbyKnown)
     {
         var focus = CompFocus is { Length: > 0 } wanted && view.Races.Contains(wanted) ? wanted : null;
+        var guideTribes = viable.Where(c => c.IsGuide).SelectMany(c => c.Tribes).ToHashSet(StringComparer.Ordinal);
         var ranked = viable
             .Select(c =>
             {
@@ -292,10 +317,17 @@ public sealed class BattlegroundsAdvisor
                 // than that gap: half of a comp's core moves it past almost any other, and the list follows your board.
                 var fit = core == 0 ? 0 : ownedCore / (double)core;
                 var focused = focus is null ? 0 : c.Tribes.Contains(focus) ? -1.0 : 0.5;
+                // Until a guide has measured games, its tier orders it among the other guides.
+                var tier = c.Measured ? 0 : c.PowerLevel switch { "S" => -0.3, "A" => -0.2, "B" => -0.1, _ => 0 };
                 return (Comp: c, Placement: placement, OwnedCore: ownedCore, Weight: (ownedCore * 2) + ownedAddon,
-                    Score: placement - (0.35 * ownedCore) - (0.1 * ownedAddon) - (0.6 * fit) + focused);
+                    Score: placement + tier - (0.35 * ownedCore) - (0.1 * ownedAddon) - (0.6 * fit) + focused);
             })
-            .OrderBy(x => x.Score)
+            // Where this season has a guide for a tribe, older comps of that tribe only show if you hold their cards.
+            .Where(x => x.Comp.IsGuide || x.Weight > 0 || x.Comp.Id == PinnedCompId
+                || x.Comp.Tribes.Count == 0 || !x.Comp.Tribes.All(guideTribes.Contains))
+            // This season's guides lead; an older comp joins them once you own one of its core cards.
+            .OrderBy(x => x.Comp.IsGuide || x.Weight >= 2 ? 0 : 1)
+            .ThenBy(x => x.Score)
             .ToList();
 
         if (ranked.Count == 0)
@@ -350,7 +382,7 @@ public sealed class BattlegroundsAdvisor
 
             var key = string.Join('+', compTribes.Order(StringComparer.Ordinal));
             perTribes.TryGetValue(key, out var count);
-            if (count >= 2 && x.Weight == 0)
+            if (count >= 2 && x.Weight == 0 && !x.Comp.IsGuide)
             {
                 continue;
             }

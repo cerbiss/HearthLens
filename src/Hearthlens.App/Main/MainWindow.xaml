@@ -325,12 +325,14 @@
                                 </DockPanel>
                             </Border>
 
-                            <c:Ornament Text="Your heroes" Icon="&#xF11D0;" Size="15" Margin="0,0,0,14" />
+                            <c:Ornament Text="Tier lists" Icon="&#xF11D0;" Size="15" Margin="0,0,0,14" />
                             <Grid Margin="0,0,0,14">
                                 <Border HorizontalAlignment="Left" Style="{StaticResource SegmentBar}" Visibility="{Binding HasHeroTiers, Converter={StaticResource Vis}}">
                                     <StackPanel Orientation="Horizontal">
                                         <RadioButton x:Name="TabHeroes" Style="{StaticResource Tab}" Content="Heroes" GroupName="BgTab" Checked="OnBgTab"
                                                      ToolTip="Heroes ranked by average final placement" />
+                                        <RadioButton x:Name="TabSeason" Style="{StaticResource Tab}" Content="Comps" GroupName="BgTab" Checked="OnBgTab" Visibility="{Binding HasSeasonComps, Converter={StaticResource Vis}}"
+                                                     ToolTip="This season's comps with their core cards and when to commit" />
                                         <RadioButton x:Name="TabComps" Style="{StaticResource Tab}" Content="Tribes" GroupName="BgTab" Checked="OnBgTab" Visibility="{Binding HasCompTiers, Converter={StaticResource Vis}}"
                                                      ToolTip="Final boards grouped by their main tribe, ranked by average final placement" />
                                         <RadioButton x:Name="TabTrinkets" Style="{StaticResource Tab}" Content="Trinkets" GroupName="BgTab" Checked="OnBgTab" Visibility="{Binding HasTrinketTiers, Converter={StaticResource Vis}}"
@@ -425,12 +427,22 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Comps -->
+                            <!-- Season comps: same row layout as the tribe list below -->
+                            <Border x:Name="SeasonCompCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock Text="This season's guide comps come first, by guide tier, then older comps you can still build for other tribes. A dash means nobody has measured that comp yet."
+                                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                    <ItemsControl ItemsSource="{Binding SeasonComps}" ItemTemplate="{Binding ItemTemplate, ElementName=TribeList}" />
+                                    <TextBlock Text="{Binding MetaUpdated}" Style="{StaticResource Caption}" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Tribes -->
                             <Border x:Name="CompTierCard" Style="{StaticResource Card}" Visibility="Collapsed">
                                 <StackPanel>
                                     <TextBlock Text="Final boards grouped by their main tribe (4 or more minions of it), ranked by how well those players finished."
                                                Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
-                                    <ItemsControl ItemsSource="{Binding CompTiers}">
+                                    <ItemsControl x:Name="TribeList" ItemsSource="{Binding CompTiers}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type m:MetaCompRow}">
                                                 <Border Style="{StaticResource RowBorder}" Padding="10,10">

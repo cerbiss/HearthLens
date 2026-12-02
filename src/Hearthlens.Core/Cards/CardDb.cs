@@ -54,6 +54,22 @@ public sealed class CardDb
     /// <summary>The hsbg.cards supplement behind <see cref="Attribution"/>, empty when unavailable.</summary>
     public BgCardDb BgCards { get; }
 
+    /// <summary>
+    /// A picture from hsbg.cards for a card HearthstoneJSON has none of. It has none under golden ids, and hsbg.cards
+    /// lists a golden copy under its normal card.
+    /// </summary>
+    public string? FallbackImageUrl(string cardId)
+    {
+        if (BgCards.ImageUrl(cardId) is { } own)
+        {
+            return own;
+        }
+
+        return Get(cardId) is { BattlegroundsNormalDbfId: > 0 } golden && Get(golden.BattlegroundsNormalDbfId) is { } normal
+            ? BgCards.ImageUrl(normal.Id, golden: true)
+            : null;
+    }
+
     public Card? Get(string? cardId) => cardId is { Length: > 0 } && _byId.TryGetValue(cardId, out var card) ? card : null;
 
     public Card? Get(int dbfId) => _byDbf.GetValueOrDefault(dbfId);

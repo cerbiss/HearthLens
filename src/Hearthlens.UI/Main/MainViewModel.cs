@@ -435,12 +435,10 @@ public sealed class MainViewModel : Observable
                 worst - best < 0.01 ? 1 : 1 - ((h.AveragePosition - best) / (worst - best) * 0.85)))
             .ToList();
 
-        // This season's guides come first (S, A, B), then the measured comps. A guide without games has no placement.
-        var comps = meta.Comps
-            .Select(c => (Comp: c, Placement: c.PlacementAtMmr.TryGetValue(Bracket, out var p) ? p : c.AveragePlacement))
-            .OrderBy(c => c.Comp.IsGuide ? 0 : 1)
-            .ThenBy(c => c.Comp.IsGuide ? c.Comp.PowerLevel switch { "S" => 0, "A" => 1, "B" => 2, _ => 3 } : 0)
-            .ThenBy(c => c.Placement)
+        // This season's guides come first, then older comps that can still be played. A guide without games has no placement.
+        double PlacementOf(MetaComp c) => c.PlacementAtMmr.TryGetValue(Bracket, out var p) ? p : c.AveragePlacement;
+        var comps = BattlegroundsAdvisor.TierListComps(meta.Comps, _cards, PlacementOf)
+            .Select(c => (Comp: c, Placement: PlacementOf(c)))
             .ToList();
         var measured = comps.Where(c => c.Comp.Measured).Select(c => c.Placement).ToList();
         var cBest = measured.Count > 0 ? measured.Min() : 3;

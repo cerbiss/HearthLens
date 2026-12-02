@@ -248,7 +248,9 @@ public partial class App : Application
 
             _session.InstallDirectory = _installDir;
 
-            var locale = _settings.Locale == "auto" ? HearthstoneInstall.DetectLocale(_installDir) : _settings.Locale;
+            // Website screenshots are in English; the player's own setting is left alone.
+            var locale = _renderDir is not null && RenderForSite ? "enUS"
+                : _settings.Locale == "auto" ? HearthstoneInstall.DetectLocale(_installDir) : _settings.Locale;
             CardArt.Locale = locale;
 
             var logConfigChanged = await Task.Run(() =>
@@ -266,7 +268,7 @@ public partial class App : Application
 
             _mainViewModel.Busy = "Loading card data…";
             _cards = await CardDb.LoadAsync(locale, _http);
-            CardArt.FallbackUrl = id => _cards.BgCards.ImageUrl(id);
+            CardArt.FallbackUrl = id => _cards.FallbackImageUrl(id);
             if (_cards.Count == 0 && locale != "enUS")
             {
                 _cards = await CardDb.LoadAsync("enUS", _http);

@@ -10,6 +10,7 @@
 
 const CARD = /^[A-Za-z0-9_]{3,64}$/;
 const TRIBE = /^[A-Z0-9_]{2,24}$/;
+const ARCHETYPE = /^[a-z0-9_]{3,40}$/;
 const GAME_ID = /^[0-9a-f]{32}$/;
 const KINDS = new Set(["discover", "trinket", "choice"]);
 const DAY = 86_400_000;
@@ -47,12 +48,13 @@ function reply(body, status = 200, headers = {}) {
 // ---- Writing ---------------------------------------------------------------------------------------------
 
 const INSERT = `INSERT OR IGNORE INTO g (id, day, mode, bracket, hero, placement, src, turns, tier, triples, anomaly, tribes, comp,
-                                        offers, board, trinkets, tierups, combats, choices, plays)
+                                        offers, board, trinkets, tierups, combats, choices, plays, archetype)
   SELECT json_extract(value, '$.id'), json_extract(value, '$.day'), json_extract(value, '$.mode'), json_extract(value, '$.bracket'),
          json_extract(value, '$.hero'), json_extract(value, '$.placement'), json_extract(value, '$.src'), json_extract(value, '$.turns'),
          json_extract(value, '$.tier'), json_extract(value, '$.triples'), json_extract(value, '$.anomaly'), json_extract(value, '$.tribes'),
          json_extract(value, '$.comp'), json_extract(value, '$.offers'), json_extract(value, '$.board'), json_extract(value, '$.trinkets'),
-         json_extract(value, '$.tierups'), json_extract(value, '$.combats'), json_extract(value, '$.choices'), json_extract(value, '$.plays')
+         json_extract(value, '$.tierups'), json_extract(value, '$.combats'), json_extract(value, '$.choices'), json_extract(value, '$.plays'),
+         json_extract(value, '$.archetype')
   FROM json_each(?1)`;
 
 async function submit(request, env) {
@@ -112,6 +114,8 @@ export function validateDetails(d) {
   const comp = d.comp ?? null;
   if ((anomaly !== null && !CARD.test(String(anomaly))) || tribes.length > 8 || !tribes.every((t) => TRIBE.test(t))) return {};
   if (comp !== null && !TRIBE.test(String(comp))) return {};
+  // The comp guide the board matched in the app; null when none matched or an older app sent none.
+  const archetype = typeof d.archetype === "string" && ARCHETYPE.test(d.archetype) ? d.archetype : null;
 
   const board = d.board ?? [];
   if (!Array.isArray(board) || board.length > 7) return {};
@@ -150,6 +154,7 @@ export function validateDetails(d) {
     anomaly,
     tribes: tribes.join(","),
     comp,
+    archetype,
     board: board.map((m) => ({ c: String(m.c), g: m.g ? 1 : 0, a: m.a, h: m.h })),
     trinkets: { o: trinketsOffered, p: picked },
     tierups: tierups.map((t) => [t[0], t[1]]),
@@ -238,7 +243,7 @@ export async function rebuild(env, mode, force) {
   const w = "g.mode = ?1 AND g.day >= ?2";
   const q = (sql) => env.DB.prepare(sql).bind(mode, since);
   const q3 = (sql) => env.DB.prepare(sql).bind(mode, since, top);
-  const [totals, heroes, offers, boards, trinketOffers, trinketPicks, comps, tierups, odds, choiceOffers, choicePicks, plays] = (await env.DB.batch([
+  const [totals, heroes, offers, boards, trinketOffers, trinketPicks, comps, tierups, odds, choiceOffers, choicePicks, archetypes, plays] = (await env.DB.batch([
     q(`SELECT COUNT(*) AS games, SUM(g.turns IS NOT NULL) AS detailed FROM g WHERE ${w}`),
     q3(`SELECT g.hero AS hero, COUNT(*) AS n, AVG(g.placement) AS avg, SUM(g.placement <= ?3) AS top, SUM(g.placement = 1) AS first
         FROM g WHERE ${w} GROUP BY g.hero`),
@@ -258,6 +263,8 @@ export async function rebuild(env, mode, force) {
        FROM g, json_each(g.choices) c, json_each(c.value, '$[3]') o WHERE ${w} GROUP BY kind, card HAVING n >= 3`),
     q(`SELECT json_extract(c.value, '$[1]') AS kind, p.value AS card, COUNT(*) AS n, AVG(g.placement) AS avg
        FROM g, json_each(g.choices) c, json_each(c.value, '$[4]') p WHERE ${w} GROUP BY kind, card`),
+    q3(`SELECT g.archetype AS arch, COUNT(*) AS n, AVG(g.placement) AS avg, SUM(g.placement <= ?3) AS top, SUM(g.placement = 1) AS first
+        FROM g WHERE ${w} AND g.archetype IS NOT NULL GROUP BY g.archetype`),
     q(`SELECT card, COUNT(*) AS n, AVG(pl) AS avg, AVG(t) AS turn FROM
          (SELECT g.rowid AS r, json_extract(j.value, '$[1]') AS card, MIN(json_extract(j.value, '$[0]')) AS t, g.placement AS pl
           FROM g, json_each(g.plays) j WHERE ${w} GROUP BY g.rowid, card)
@@ -282,6 +289,7 @@ export async function rebuild(env, mode, force) {
       card: r.card, offered: r.n, picked: pickBy.get(r.card)?.n ?? 0, avgPlacement: round(pickBy.get(r.card)?.avg),
     })),
     comps: comps.map((r) => ({ comp: r.comp, games: r.n, avgPlacement: round(r.avg), top: round(r.top / r.n), first: round(r.first / r.n) })),
+    archetypes: archetypes.map((r) => ({ archetype: r.arch, games: r.n, avgPlacement: round(r.avg), top: round(r.top / r.n), first: round(r.first / r.n) })),
     tierUps: tierups.map((r) => ({ tier: r.tier, games: r.n, avgTurn: round(r.turn), avgPlacement: round(r.avg) })),
     combatOdds: { fights: odds[0]?.n ?? 0, predictedWin: round(odds[0]?.predicted), actualWin: round(odds[0]?.won) },
     choices: choiceOffers.map((r) => {

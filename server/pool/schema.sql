@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS g (
   tierups TEXT,               -- [[turn, tier], ...]
   combats TEXT,               -- [[turn, "W"|"T"|"L", damage taken, damage dealt, predicted win chance or null], ...]
   choices TEXT,               -- picks offered: [[turn, kind, source card or null, [offered], [picked]], ...]
-  plays TEXT                  -- cards played from hand: [[turn, card], ...]
+  plays TEXT,                 -- cards played from hand: [[turn, card], ...]
+  archetype TEXT              -- comp guide the final board matched (e.g. undead_overflow), or NULL
 );
 
 CREATE INDEX IF NOT EXISTS g_by_mode_day ON g (mode, day);

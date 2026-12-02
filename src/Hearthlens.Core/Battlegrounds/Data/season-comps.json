@@ -1,0 +1,491 @@
+{
+  "season": 15,
+  "fetched": "2026-12-02",
+  "note": "Season 15 comp guides, one entry per comp. Kept next to the older comps (base-stats migration 0004, season 14 and older); the app only shows a comp when its cards are in the current tavern pool, so older comps reappear automatically when their cards return.",
+  "comps": [
+    {
+      "compId": "undead_overflow",
+      "name": "Undead - Overflow",
+      "season": 15,
+      "powerLevel": "S",
+      "difficulty": "Easy",
+      "forcedTribes": [],
+      "tribe": "UNDEAD",
+      "cards": [
+        {
+          "cardId": "BG25_354",
+          "name": "Titus Rivendare",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG30_129",
+          "name": "Catacomb Crasher",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_871",
+          "name": "Scaretaker",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG30_124",
+          "name": "Thundering Abomination",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG34_694",
+          "name": "Wintergrasp Ghoul",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG35_883",
+          "name": "Balinda Stonehearth",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BGS_078",
+          "name": "Monstrous Macaw",
+          "status": "ADDON"
+        }
+      ],
+      "enablers": [
+        "Scaretaker",
+        "Wintergrasp Ghoul"
+      ],
+      "whenToCommit": "Scaretaker + Catacomb Crasher, or Wintergrasp Ghoul + Titus Rivendare",
+      "tip": "Stack deathrattles on one undead with Scaretaker (Balinda doubles it), then proc the overflow unit with Monstrous Macaw. Catacomb Crasher and Thundering Abomination scale per overflowed card; Titus doubles it.",
+      "source": "https://hsreplay.net/battlegrounds/comps/6/undead-overflow",
+      "author": "JeefHS (HSReplay.net)"
+    },
+    {
+      "compId": "beast_goldrinn",
+      "name": "Beasts - Goldrinn",
+      "season": 15,
+      "powerLevel": "A",
+      "difficulty": "Medium",
+      "forcedTribes": [],
+      "tribe": "BEAST",
+      "cards": [
+        {
+          "cardId": "BG25_354",
+          "name": "Titus Rivendare",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG26_802",
+          "name": "Banana Slamma",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG35_604",
+          "name": "Sewer Lord",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BGS_018",
+          "name": "Goldrinn, the Great Wolf",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BGS_078",
+          "name": "Monstrous Macaw",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG19_010",
+          "name": "Sewer Rat",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG26_800",
+          "name": "Manasaber",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG36_204",
+          "name": "Headhunter Gryphon",
+          "status": "ADDON"
+        }
+      ],
+      "enablers": [
+        "Headhunter Gryphon",
+        "Monstrous Macaw"
+      ],
+      "whenToCommit": "Goldrinn + Monstrous Macaw, or Goldrinn + Titus Rivendare",
+      "tip": "Proc Goldrinn as often as possible with Monstrous Macaw and Titus. Sewer Lord summons beasts that get Goldrinn's aura, Banana Slamma multiplies their attack, and Headhunter Gryphon adds beasts and economy.",
+      "source": "https://hsreplay.net/battlegrounds/comps/12/beasts-goldrinn",
+      "author": "JeefHS (HSReplay.net)"
+    },
+    {
+      "compId": "quilboar_keyword",
+      "name": "Quilboar - Keyword/End of Turn",
+      "season": 15,
+      "powerLevel": "A",
+      "difficulty": "Easy",
+      "forcedTribes": [],
+      "tribe": "QUILBOAR",
+      "cards": [
+        {
+          "cardId": "BG26_ICC_901",
+          "name": "Drakkari Enchanter",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG31_301",
+          "name": "Efficient Engineer",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG33_885",
+          "name": "Sanguine Refiner",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG35_431",
+          "name": "Earthsong Shaman",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_312",
+          "name": "Temple Keeper",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG23_017",
+          "name": "Sanguine Champion",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG26_160",
+          "name": "Prickly Piper",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG35_433",
+          "name": "Redtusk Thornraiser",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG37_034",
+          "name": "Voidtouched Geopriestess",
+          "status": "ADDON"
+        }
+      ],
+      "enablers": [
+        "Sanguine Refiner"
+      ],
+      "whenToCommit": "Gem scaling (Sanguine Refiner) + Earthsong Shaman",
+      "tip": "Scale gems with Prickly Piper, Sanguine Refiner, Sanguine Champion or Fearless Foodie. Give Earthsong Shaman keywords (Temple Keeper for most, Hog Watcher for Divine Shield). Drakkari Enchanter multiplies end of turn, and Efficient Engineer procs the shaman.",
+      "source": "https://hsreplay.net/battlegrounds/comps/106/quilboar-keyword-end-of-turn",
+      "author": "JeefHS (HSReplay.net)"
+    },
+    {
+      "compId": "dragon_nether_drake",
+      "name": "Dragons - Nether Drake",
+      "season": 15,
+      "powerLevel": "A",
+      "difficulty": "Easy",
+      "forcedTribes": [],
+      "tribe": "DRAGON",
+      "cards": [
+        {
+          "cardId": "BG24_003",
+          "name": "Nether Drake",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG26_ICC_901",
+          "name": "Drakkari Enchanter",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG31_301",
+          "name": "Efficient Engineer",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG28_595",
+          "name": "Ignition Specialist",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG37_012",
+          "name": "Twilight Traverser",
+          "status": "ADDON"
+        }
+      ],
+      "enablers": [
+        "Nether Drake"
+      ],
+      "whenToCommit": "Nether Drake + Drakkari Enchanter, or Nether Drake + Efficient Engineer",
+      "tip": "Get an early Nether Drake. Drakkari Enchanter doubles the scaling and Efficient Engineer procs the Drake as often as possible.",
+      "source": "https://hsreplay.net/battlegrounds/comps/107/dragons-nether-drake",
+      "author": "JeefHS (HSReplay.net)"
+    },
+    {
+      "compId": "aberration_ooze",
+      "name": "Aberrations - Ooze",
+      "season": 15,
+      "powerLevel": "A",
+      "difficulty": "Medium",
+      "forcedTribes": [],
+      "tribe": "ABERRATION",
+      "cards": [
+        {
+          "cardId": "BG25_354",
+          "name": "Titus Rivendare",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_051",
+          "name": "Underrot Infestor",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_052",
+          "name": "Shambling Shadowfiend",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_512",
+          "name": "Faceless Necromancer",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_514",
+          "name": "Ominous Ooze",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_049",
+          "name": "Tainted Tormentor",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG37_510",
+          "name": "Merciless Warden",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG37_521",
+          "name": "Sickly Ooze",
+          "status": "ADDON"
+        }
+      ],
+      "enablers": [
+        "Ominous Ooze"
+      ],
+      "whenToCommit": "Ooze generation (Ominous Ooze) + discard (Shambling Shadowfiend)",
+      "tip": "Generate Growing Oozes with Ominous Ooze and Titus, reborn the Ooze with Faceless Necromancer, and discard oozes with Shambling Shadowfiend. Underrot Infestor and Tainted Tormentor are the aberrations to buff.",
+      "source": "https://hsreplay.net/battlegrounds/comps/109/aberrations-ooze",
+      "author": "JeefHS (HSReplay.net)"
+    },
+    {
+      "compId": "dragon_dragonstorm",
+      "name": "Dragons - Dragonstorm",
+      "season": 15,
+      "powerLevel": "B",
+      "difficulty": "Medium",
+      "forcedTribes": [],
+      "tribe": "DRAGON",
+      "cards": [
+        {
+          "cardId": "BG26_ICC_901",
+          "name": "Drakkari Enchanter",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG31_301",
+          "name": "Efficient Engineer",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG32_821",
+          "name": "Felfire Conjurer",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_011",
+          "name": "Scaled Sovereign",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_012",
+          "name": "Twilight Traverser",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG28_595",
+          "name": "Ignition Specialist",
+          "status": "ADDON"
+        }
+      ],
+      "enablers": [
+        "Twilight Traverser"
+      ],
+      "whenToCommit": "Drakkari Enchanter + Twilight Traverser + Efficient Engineer",
+      "tip": "Felfire Conjurer scales spell power and Twilight Traverser generates dragons. Drakkari Enchanter doubles both, Efficient Engineer procs the Traverser, and Scaled Sovereign fires on the generated dragons.",
+      "source": "https://hsreplay.net/battlegrounds/comps/108/dragons-dragonstorm",
+      "author": "JeefHS (HSReplay.net)"
+    },
+    {
+      "compId": "pirate_apm_bounties",
+      "name": "Pirates - APM Bounties",
+      "season": 15,
+      "powerLevel": "B",
+      "difficulty": "Hard",
+      "forcedTribes": [],
+      "tribe": "PIRATE",
+      "cards": [
+        {
+          "cardId": "BG33_823",
+          "name": "Sky Admiral Rogers",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG33_825",
+          "name": "Proud Privateer",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG33_826",
+          "name": "Wizened Captain",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG_LOE_077",
+          "name": "Brann Bronzebeard",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG26_810",
+          "name": "Gunpowder Courier",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG27_005",
+          "name": "Timecap'n Hooktail",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG37_033",
+          "name": "Freedom Fighter",
+          "status": "ADDON"
+        }
+      ],
+      "enablers": [
+        "Sky Admiral Rogers"
+      ],
+      "whenToCommit": "Sky Admiral Rogers + Proud Privateer infinite gold",
+      "tip": "Go infinite with the Rogers + Privateer setup, with Brann Bronzebeard starting the engine. Wizened Captain scales with the spells you cast.",
+      "source": "https://hsreplay.net/battlegrounds/comps/89/pirates-apm-bounties",
+      "author": "JeefHS (HSReplay.net)"
+    },
+    {
+      "compId": "dragon_apm_evoker",
+      "name": "Dragons - APM Evoker",
+      "season": 15,
+      "powerLevel": "B",
+      "difficulty": "Hard",
+      "forcedTribes": [],
+      "tribe": "DRAGON",
+      "cards": [
+        {
+          "cardId": "BG29_813",
+          "name": "Persistent Poet",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG32_822",
+          "name": "Fire-forged Evoker",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG33_823",
+          "name": "Sky Admiral Rogers",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG33_825",
+          "name": "Proud Privateer",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG24_500",
+          "name": "Amber Guardian",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG_LOE_077",
+          "name": "Brann Bronzebeard",
+          "status": "ADDON"
+        }
+      ],
+      "enablers": [
+        "Sky Admiral Rogers"
+      ],
+      "whenToCommit": "Fire-forged Evoker + Sky Admiral Rogers + Proud Privateer",
+      "tip": "Fire-forged Evoker scales with every spell you cast; Rogers and Privateer make the spells. Stay infinite by cycling cheap cards, leave Persistent Poet on the board, and use Amber Guardian for a permanent Divine Shield.",
+      "source": "https://hsreplay.net/battlegrounds/comps/73/dragons-apm-evoker",
+      "author": "JeefHS (HSReplay.net)"
+    },
+    {
+      "compId": "mech_divine_shield",
+      "name": "Mechs - Divine Shield",
+      "season": 15,
+      "powerLevel": "B",
+      "difficulty": "Medium",
+      "forcedTribes": [],
+      "tribe": "MECHANICAL",
+      "cards": [
+        {
+          "cardId": "BG35_883",
+          "name": "Balinda Stonehearth",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_173",
+          "name": "Surging Sanctifier",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_178",
+          "name": "Light Generator",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG37_182",
+          "name": "Defense Mechanism",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BGS_071",
+          "name": "Deflect-o-Bot",
+          "status": "CORE"
+        },
+        {
+          "cardId": "BG33_809",
+          "name": "Divine Sparkbot",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG36_854",
+          "name": "Rescue Bot",
+          "status": "ADDON"
+        },
+        {
+          "cardId": "BG37_019",
+          "name": "Hammer Hero",
+          "status": "ADDON"
+        }
+      ],
+      "enablers": [
+        "Hammer Hero"
+      ],
+      "whenToCommit": "Surging Sanctifier + Light Generator",
+      "tip": "Light Generator and a board of Divine Shields scale your spells. Cast a lot of Sanctify on Surging Sanctifier, and let Balinda double it. Deflect-o-Bot and Defense Mechanism are the best mechs to scale.",
+      "source": "https://hsreplay.net/battlegrounds/comps/21/mechs-divine-shield",
+      "author": "JeefHS (HSReplay.net)"
+    }
+  ]
+}

@@ -46,7 +46,11 @@ public sealed record MetaComp(
     string? Tip,
     double AveragePlacement,
     IReadOnlyDictionary<int, double> PlacementAtMmr,
-    IReadOnlyDictionary<string, (int DataPoints, double Placement)> HeroPlacement);
+    IReadOnlyDictionary<string, (int DataPoints, double Placement)> HeroPlacement)
+{
+    /// <summary>Where the numbers come from: "stats" (base stats), "guide" (season guide, no numbers yet) or "live" (shared games).</summary>
+    public string Source { get; init; } = "stats";
+}
 
 /// <summary>
 /// Community Battlegrounds statistics: heroes, cards, trinkets and tribes, built by the Hearthlens stats pool
@@ -169,6 +173,51 @@ public sealed class BattlegroundsMeta
     /// <summary>Every shared hero row, including samples below <see cref="PoolClient.MinGames"/>, for merging.</summary>
     internal IReadOnlyDictionary<string, MetaHero> SharedHeroRows { get; init; } =
         new Dictionary<string, MetaHero>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Adds guide comps the stats do not cover yet. A comp that already has measured stats keeps them; a guide
+    /// only fills an id the stats do not have.
+    /// </summary>
+    internal BattlegroundsMeta WithGuideComps(IReadOnlyList<MetaComp> guides)
+    {
+        var known = new HashSet<string>(Comps.Select(c => c.Id), StringComparer.Ordinal);
+        var added = guides.Where(g => known.Add(g.Id)).ToList();
+        return added.Count == 0 ? this : WithComps(Comps.Concat(added).ToList());
+    }
+
+    /// <summary>
+    /// Replaces a guide's neutral placement with the placement measured from shared games, once enough games name
+    /// that comp. Comps with base stats keep those numbers.
+    /// </summary>
+    internal BattlegroundsMeta WithLiveArchetypes()
+    {
+        if (LiveArchetypes.Count == 0)
+        {
+            return this;
+        }
+
+        var comps = Comps.Select(c => c.Source == "guide"
+                && LiveArchetypes.TryGetValue(c.Id, out var live) && live.Games >= MinLiveGames
+            ? c with { AveragePlacement = live.Placement, Source = "live" }
+            : c).ToList();
+        return WithComps(comps);
+    }
+
+    private BattlegroundsMeta WithComps(IReadOnlyList<MetaComp> comps) =>
+        new(HeroesByBracket, Percentiles, comps, Trinkets, CardsByBracket, Updated)
+        {
+            Tribes = Tribes,
+            SharedGames = SharedGames,
+            SharedHeroRows = SharedHeroRows,
+            LiveArchetypes = LiveArchetypes,
+        };
+
+    /// <summary>Shared games needed before a comp's measured placement replaces its guide placement.</summary>
+    public const int MinLiveGames = 100;
+
+    /// <summary>Measured placement per comp guide id, from games whose final board matched that guide.</summary>
+    public IReadOnlyDictionary<string, (int Games, double Placement)> LiveArchetypes { get; init; } =
+        new Dictionary<string, (int Games, double Placement)>(StringComparer.Ordinal);
 
     /// <summary>Tightest MMR bracket (top X%) whose floor the rating reaches.</summary>
     public int BracketFor(int? rating)

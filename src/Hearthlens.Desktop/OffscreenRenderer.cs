@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Hearthlens.Core;
 using Hearthlens.Core.Memory;
 using Hearthlens.Core.Tracking;
@@ -16,9 +17,14 @@ namespace Hearthlens.Desktop;
 /// <summary>
 /// <c>--render-ui &lt;folder&gt;</c>: renders the dashboard pages and the overlay to PNGs with a headless renderer,
 /// using the player's own history and their latest kept Battlegrounds log. Nothing is shown on screen.
+/// With HEARTHLENS_RENDER_SITE=1 it makes the website's screenshots: English, 2x, default panel layout, and each
+/// overlay panel also on its own with a transparent background.
 /// </summary>
 internal static class OffscreenRenderer
 {
+    private static readonly bool ForSite = Environment.GetEnvironmentVariable("HEARTHLENS_RENDER_SITE") == "1";
+    private static readonly double Scale = ForSite ? 2 : 1;
+
     public static int Run(string folder)
     {
         AppBuilder.Configure<HearthlensApp>()
@@ -59,6 +65,16 @@ internal static class OffscreenRenderer
             : settings.DarkTheme;
         settings.DarkTheme = dark;
         ThemeManager.Apply(dark);
+        if (ForSite)
+        {
+            // In memory only: the renderer never saves settings.
+            settings.Locale = "enUS";
+            settings.ShowLeaderboardGuides = false;
+            settings.Panels.Clear();
+            settings.OverlayScale = 1;
+            settings.OverlayOpacity = 1;
+        }
+
         var host = new AppHost(settings);
         await host.InitializeAsync(watchLogs: false);
         await host.LoadMetaAsync();
@@ -69,8 +85,19 @@ internal static class OffscreenRenderer
             host.Main.SetUpdateReady("0.12.3");
         }
 
+        if (ForSite)
+        {
+            host.Main.SetMeta(host.Meta);
+        }
+
         var view = new MainView { DataContext = host.Main };
-        var main = new Window { Width = 1260, Height = 840, Content = view, Background = ThemeBrushes.Get("Bg") };
+        var main = new Window
+        {
+            Width = 1260 * Scale,
+            Height = 840 * Scale,
+            Content = Scale > 1 ? new LayoutTransformControl { LayoutTransform = new ScaleTransform(Scale, Scale), Child = view } : view,
+            Background = ThemeBrushes.Get("Bg"),
+        };
         main.Show();
         foreach (var page in new[] { "Overview", "Battlegrounds", "Constructed", "History", "Settings" })
         {
@@ -78,9 +105,11 @@ internal static class OffscreenRenderer
             await Save(main, Path.Combine(folder, $"main-{page.ToLowerInvariant()}.png"));
         }
 
+        await SaveCompTiers(view, main, Path.Combine(folder, "main-comps.png"));
+
         // Phone-sized dashboard: the compact layout used on narrow windows and mobile.
-        main.Width = 420;
-        main.Height = 860;
+        main.Width = 420 * Scale;
+        main.Height = 860 * Scale;
         view.ShowPage("Overview");
         await Save(main, Path.Combine(folder, "main-compact.png"));
         main.Close();
@@ -88,11 +117,12 @@ internal static class OffscreenRenderer
         var overlayView = new OverlayView { DataContext = host.Overlay, Settings = settings };
         var overlay = new Window
         {
-            Width = 1920,
-            Height = 1080,
+            // The overlay scales itself to the window height (1080 units), so a bigger window is a sharper picture.
+            Width = 1920 * Scale,
+            Height = 1080 * Scale,
             Content = overlayView,
             // Stand-in for the game behind the transparent overlay.
-            Background = new RadialGradientBrush
+            Background = ForSite ? Brushes.Transparent : new RadialGradientBrush
             {
                 GradientStops = { new GradientStop(Color.FromRgb(0x4A, 0x3A, 0x2A), 0), new GradientStop(Color.FromRgb(0x1A, 0x13, 0x0D), 1) },
                 RadiusX = new RelativeScalar(0.8, RelativeUnit.Relative),
@@ -100,7 +130,7 @@ internal static class OffscreenRenderer
             },
         };
         overlay.Show();
-        overlayView.Fit(1920, 1080);
+        overlayView.Fit(1920 * Scale, 1080 * Scale);
 
         var rating = host.History.RatingHistory().LastOrDefault()?.Rating;
         var moments = new (string Name, Func<BattlegroundsView, bool> When, int Hover)[]
@@ -130,9 +160,13 @@ internal static class OffscreenRenderer
                 Rating = rating is { } r ? new BattlegroundsRating(r, 0) : null,
             };
             host.Overlay.Update(snapshot, host.Cards, settings, null, null);
-            overlayView.Fit(1920, 1080);
+            overlayView.Fit(1920 * Scale, 1080 * Scale);
             overlayView.ShowLeaderboardSlot(hover);
             await Save(overlay, Path.Combine(folder, name + ".png"));
+            if (ForSite)
+            {
+                SavePanels(overlay, overlayView, folder, name);
+            }
         }
 
         host.Overlay.Update(LiveSnapshot.Empty, host.Cards, settings, null, null);
@@ -157,5 +191,57 @@ internal static class OffscreenRenderer
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         window.CaptureRenderedFrame()?.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
         Console.WriteLine("wrote " + path);
+    }
+
+    /// <summary>Every visible overlay panel on its own, cut from the frame, for close-ups.</summary>
+    private static void SavePanels(Window window, OverlayView view, string folder, string moment)
+    {
+        if (window.CaptureRenderedFrame() is not { } frame)
+        {
+            return;
+        }
+
+        foreach (var panel in view.GetVisualDescendants().OfType<MovablePanel>())
+        {
+            if (!panel.IsEffectivelyVisible || panel.Bounds is not { Width: > 1, Height: > 1 }
+                || panel.TransformToVisual(window) is not { } transform)
+            {
+                continue;
+            }
+
+            var area = new Rect(panel.Bounds.Size).TransformToAABB(transform).Intersect(new Rect(window.ClientSize));
+            if (area.Width < 2 || area.Height < 2)
+            {
+                continue;
+            }
+
+            using var crop = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)area.Width, (int)area.Height));
+            using (var context = crop.CreateDrawingContext())
+            {
+                context.DrawImage(frame, area, new Rect(area.Size));
+            }
+
+            var path = Path.Combine(folder, $"{moment}.{panel.Id}.png");
+            crop.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+            Console.WriteLine("wrote " + path);
+        }
+    }
+
+    /// <summary>The Battlegrounds page scrolled to the comp tier list.</summary>
+    private static async Task SaveCompTiers(MainView view, Window window, string path)
+    {
+        view.ShowPage("Battlegrounds");
+        if (view.FindControl<RadioButton>("TabComps") is { } tab && view.FindControl<ScrollViewer>("PageBattlegrounds") is { Content: Visual content } page)
+        {
+            tab.IsChecked = true;
+            await Task.Delay(300);
+            Dispatcher.UIThread.RunJobs();
+            if (tab.TranslatePoint(default, content) is { } at)
+            {
+                page.Offset = new Vector(0, Math.Max(0, at.Y - 56));
+            }
+        }
+
+        await Save(window, path);
     }
 }

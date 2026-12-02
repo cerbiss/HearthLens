@@ -25,6 +25,9 @@ public enum ArtKind
 
     /// <summary>Full-size card art (512x512), used as a faded page banner.</summary>
     Splash,
+
+    /// <summary>Small Battlegrounds render for grids of tiles: a third of the download of the full one.</summary>
+    BattlegroundsThumb,
 }
 
 /// <summary>
@@ -47,7 +50,7 @@ public static class CardArt
     private static readonly ConcurrentDictionary<string, Task<ImageSource?>> Pending = new();
     private static readonly Queue<string> MemoryOrder = new();
     private static readonly ConcurrentDictionary<string, bool> Unreadable = new();
-    private static readonly SemaphoreSlim Downloads = new(6);
+    private static readonly SemaphoreSlim Downloads = new(10);
 
     /// <summary>
     /// How many images are decoded at the same time. Decoding is the expensive part, and a burst (the comp panel
@@ -70,6 +73,7 @@ public static class CardArt
     public static readonly DependencyProperty CardProperty = Register("Card", ArtKind.Card);
     public static readonly DependencyProperty BattlegroundsCardProperty = Register("BattlegroundsCard", ArtKind.BattlegroundsCard);
     public static readonly DependencyProperty SplashProperty = Register("Splash", ArtKind.Splash);
+    public static readonly DependencyProperty BattlegroundsThumbProperty = Register("BattlegroundsThumb", ArtKind.BattlegroundsThumb);
 
     public static string? GetTile(DependencyObject d) => (string?)d.GetValue(TileProperty);
     public static void SetTile(DependencyObject d, string? value) => d.SetValue(TileProperty, value);
@@ -81,6 +85,8 @@ public static class CardArt
     public static void SetBattlegroundsCard(DependencyObject d, string? value) => d.SetValue(BattlegroundsCardProperty, value);
     public static string? GetSplash(DependencyObject d) => (string?)d.GetValue(SplashProperty);
     public static void SetSplash(DependencyObject d, string? value) => d.SetValue(SplashProperty, value);
+    public static string? GetBattlegroundsThumb(DependencyObject d) => (string?)d.GetValue(BattlegroundsThumbProperty);
+    public static void SetBattlegroundsThumb(DependencyObject d, string? value) => d.SetValue(BattlegroundsThumbProperty, value);
 
     private static DependencyProperty Register(string name, ArtKind kind) =>
         DependencyProperty.RegisterAttached(name, typeof(string), typeof(CardArt),
@@ -116,6 +122,7 @@ public static class CardArt
         ArtKind.Portrait => PortraitProperty,
         ArtKind.Card => CardProperty,
         ArtKind.Splash => SplashProperty,
+        ArtKind.BattlegroundsThumb => BattlegroundsThumbProperty,
         _ => BattlegroundsCardProperty,
     };
 
@@ -130,6 +137,8 @@ public static class CardArt
                 brush.ImageSource = source;
                 break;
             case Border border:
+                // Art is far bigger than the small circles it fills: without this the shrink looks like noise.
+                RenderOptions.SetBitmapScalingMode(border, BitmapScalingMode.HighQuality);
                 border.Background = source is null ? null : new ImageBrush(source) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right };
                 break;
         }
@@ -188,9 +197,15 @@ public static class CardArt
             ArtKind.Portrait => ($"https://art.hearthstonejson.com/v1/256x/{cardId}.jpg", "jpg"),
             ArtKind.Card => ($"https://art.hearthstonejson.com/v1/render/latest/{Locale}/512x/{cardId}.png", "png"),
             ArtKind.Splash => ($"https://art.hearthstonejson.com/v1/512x/{cardId}.jpg", "jpg"),
+            ArtKind.BattlegroundsThumb => ($"https://art.hearthstonejson.com/v1/bgs/latest/{Locale}/256x/{cardId}.png", "png"),
             _ => ($"https://art.hearthstonejson.com/v1/bgs/latest/{Locale}/512x/{cardId}.png", "png"),
         };
-        var dirName = kind is ArtKind.Card or ArtKind.BattlegroundsCard ? $"{kind.ToString().ToLowerInvariant()}-512" : kind.ToString().ToLowerInvariant();
+        var dirName = kind switch
+        {
+            ArtKind.Card or ArtKind.BattlegroundsCard => $"{kind.ToString().ToLowerInvariant()}-512-{Locale}",
+            ArtKind.BattlegroundsThumb => $"battlegroundsthumb-256-{Locale}",
+            _ => kind.ToString().ToLowerInvariant(),
+        };
         var dir = Path.Combine(AppPaths.Images, dirName);
         var file = Path.Combine(dir, $"{cardId}.{ext}");
         ImageSource? image = null;

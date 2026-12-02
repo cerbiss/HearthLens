@@ -15,7 +15,7 @@ public sealed class UpdateTests
     private const string AllTargetsReply = """
         {
           "tag_name": "v99.0.0",
-          "html_url": "https://github.com/Dev-NotAqua/HeartLens/releases/tag/v99.0.0",
+          "html_url": "https://github.com/cerbiss/HearthLens/releases/tag/v99.0.0",
           "draft": false,
           "prerelease": false,
           "assets": [

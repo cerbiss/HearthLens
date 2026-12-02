@@ -87,9 +87,12 @@ public sealed class CardDb
     /// <summary>Loads from cache, refreshing from the network when stale. Never throws.</summary>
     public static async Task<CardDb> LoadAsync(string locale, HttpClient http, CancellationToken cancellationToken = default)
     {
-        var cards = await LoadCardsAsync(locale, http, cancellationToken).ConfigureAwait(false);
-        var supplement = await BgCardDb.LoadAsync(http, cancellationToken).ConfigureAwait(false);
-        return new CardDb(locale, ApplySupplement(cards, supplement), supplement);
+        // The two sources are independent: waiting for them one after the other only made the app start later.
+        var cardsTask = LoadCardsAsync(locale, http, cancellationToken);
+        var supplementTask = BgCardDb.LoadAsync(http, cancellationToken);
+        await Task.WhenAll(cardsTask, supplementTask).ConfigureAwait(false);
+        var supplement = await supplementTask.ConfigureAwait(false);
+        return new CardDb(locale, ApplySupplement(await cardsTask.ConfigureAwait(false), supplement), supplement);
     }
 
     private static async Task<List<Card>> LoadCardsAsync(string locale, HttpClient http, CancellationToken cancellationToken)
@@ -216,7 +219,8 @@ public sealed class CardDb
                 continue;
             }
 
-            if (!b.IsPoolCard || (!b.IsMinion && !b.IsSpell))
+            var isTimewarpedCard = b.IsTimewarped && (b.IsMinion || b.IsSpell);
+            if ((!b.IsPoolCard || (!b.IsMinion && !b.IsSpell)) && !isTimewarpedCard)
             {
                 continue;
             }
@@ -252,6 +256,7 @@ public sealed class CardDb
         var poolSpell = card.IsBattlegroundsPoolSpell || (b.IsPoolCard && b.IsSpell);
         var hero = card.IsBattlegroundsHero || b.IsHero;
         var duos = card.IsBattlegroundsDuosExclusive || b.IsDuosOnly;
+        var timewarped = card.IsBattlegroundsTimewarped || b.IsTimewarped;
         var skinParent = card.BattlegroundsSkinParentId;
         if (skinParent == 0 && b.IsHeroSkin && b.ParentId > 0)
         {
@@ -262,7 +267,8 @@ public sealed class CardDb
             && ReferenceEquals(mechanics, card.Mechanics) && premium == card.BattlegroundsPremiumDbfId
             && normal == card.BattlegroundsNormalDbfId && poolMinion == card.IsBattlegroundsPoolMinion
             && poolSpell == card.IsBattlegroundsPoolSpell && hero == card.IsBattlegroundsHero
-            && duos == card.IsBattlegroundsDuosExclusive && skinParent == card.BattlegroundsSkinParentId)
+            && duos == card.IsBattlegroundsDuosExclusive && timewarped == card.IsBattlegroundsTimewarped
+            && skinParent == card.BattlegroundsSkinParentId)
         {
             return card;
         }
@@ -289,6 +295,7 @@ public sealed class CardDb
             IsBattlegroundsPoolSpell = poolSpell,
             IsBattlegroundsHero = hero,
             IsBattlegroundsDuosExclusive = duos,
+            IsBattlegroundsTimewarped = timewarped,
             BattlegroundsPremiumDbfId = premium,
             BattlegroundsNormalDbfId = normal,
             BattlegroundsSkinParentId = skinParent,
@@ -309,9 +316,10 @@ public sealed class CardDb
         Races = MapRaces(b.MinionTypes),
         Mechanics = MapMechanics(b.Keywords),
         TechLevel = b.TechLevel,
-        IsBattlegroundsPoolMinion = b.IsMinion,
-        IsBattlegroundsPoolSpell = b.IsSpell,
+        IsBattlegroundsPoolMinion = b.IsMinion && b.IsPoolCard,
+        IsBattlegroundsPoolSpell = b.IsSpell && b.IsPoolCard,
         IsBattlegroundsDuosExclusive = b.IsDuosOnly,
+        IsBattlegroundsTimewarped = b.IsTimewarped,
         BattlegroundsPremiumDbfId = b.GoldenDbfId,
     };
 

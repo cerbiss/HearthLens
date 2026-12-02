@@ -1,232 +1,125 @@
 (() => {
   "use strict";
 
-  const root = document.documentElement;
-  const header = document.querySelector(".masthead");
-  const navToggle = document.querySelector(".nav-toggle");
-  const primaryNav = document.querySelector("#primary-nav");
+  document.documentElement.classList.add("js");
 
-  /* Theme ----------------------------------------------------------------- */
+  /* Mobile menu */
 
-  const themeToggle = document.querySelector(".theme-toggle");
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  const themeLabel = themeToggle?.querySelector(".sr-only");
-
-  const applyTheme = (theme, persist = false) => {
-    const next = theme === "dark" ? "dark" : "light";
-    root.dataset.theme = next;
-
-    if (themeToggle) {
-      themeToggle.setAttribute("aria-pressed", String(next === "dark"));
-    }
-
-    if (themeLabel) {
-      themeLabel.textContent = next === "dark" ? "Switch to light theme" : "Switch to dark theme";
-    }
-
-    if (themeMeta) {
-      themeMeta.setAttribute("content", next === "dark" ? "#101a16" : "#efe6d4");
-    }
-
-    if (persist) {
-      try {
-        localStorage.setItem("hearthlens-theme", next);
-      } catch {
-        /* The selected theme still applies for this visit. */
-      }
-    }
+  const menuButton = document.querySelector(".menu-button");
+  const nav = document.querySelector("#site-nav");
+  const setMenu = (open) => {
+    menuButton.setAttribute("aria-expanded", String(open));
+    nav.classList.toggle("open", open);
   };
-
-  applyTheme(root.dataset.theme || "light");
-
-  themeToggle?.addEventListener("click", () => {
-    applyTheme(root.dataset.theme === "dark" ? "light" : "dark", true);
+  menuButton.addEventListener("click", () => setMenu(menuButton.getAttribute("aria-expanded") !== "true"));
+  nav.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setMenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuButton.getAttribute("aria-expanded") === "true") {
+      setMenu(false);
+      menuButton.focus();
+    }
   });
 
-  /* Masthead state -------------------------------------------------------- */
+  /* The download button names the visitor's system. Windows gets the installer; others go to the list. */
 
-  const setHeaderState = () => {
-    if (!header) return;
-    header.classList.toggle("is-scrolled", window.scrollY > 12);
-  };
-
-  setHeaderState();
-  window.addEventListener("scroll", setHeaderState, { passive: true });
-
-  /* Mobile navigation ----------------------------------------------------- */
-
-  const closeNav = () => {
-    if (!navToggle || !primaryNav) return;
-    navToggle.setAttribute("aria-expanded", "false");
-    primaryNav.classList.remove("is-open");
-    const label = navToggle.querySelector(".sr-only");
-    if (label) label.textContent = "Menu";
-  };
-
-  if (navToggle && primaryNav) {
-    navToggle.addEventListener("click", () => {
-      const isOpen = navToggle.getAttribute("aria-expanded") === "true";
-      navToggle.setAttribute("aria-expanded", String(!isOpen));
-      primaryNav.classList.toggle("is-open", !isOpen);
-      const label = navToggle.querySelector(".sr-only");
-      if (label) label.textContent = isOpen ? "Menu" : "Close menu";
+  const platform = `${navigator.userAgentData?.platform || ""} ${navigator.userAgent}`;
+  const system = /android|iphone|ipad/i.test(platform) ? "mobile" : /mac/i.test(platform) ? "macOS" : /linux|x11/i.test(platform) ? "Linux" : "Windows";
+  if (system !== "Windows") {
+    document.querySelectorAll("[data-download]").forEach((link) => {
+      link.textContent = system === "mobile" ? "See downloads" : `Download for ${system}`;
+      link.href = link.closest("#download") ? "#builds" : "#download";
     });
-
-    primaryNav.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", closeNav);
-    });
-
-    document.addEventListener("click", (event) => {
-      if (navToggle.getAttribute("aria-expanded") !== "true") return;
-      if (!header || header.contains(event.target)) return;
-      closeNav();
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") closeNav();
-    });
-
-    window.addEventListener("resize", () => {
-      if (window.innerWidth > 920) closeNav();
-    });
+    document.querySelector(".builds").id = "builds";
+    const other = document.querySelector(".hero .button.quiet");
+    if (other) other.hidden = true;
   }
 
-  /* Feature tabs ---------------------------------------------------------- */
+  /* Point at a name to find that panel on the table */
 
-  const tabs = Array.from(document.querySelectorAll(".tabs [role='tab']"));
-  const panels = Array.from(document.querySelectorAll(".feature-panel"));
-  const shots = Array.from(document.querySelectorAll(".stage-img"));
-  const caption = document.querySelector("#stage-caption");
+  const felt = document.querySelector(".felt");
+  const buttons = Array.from(document.querySelectorAll(".legend button"));
+  let pinned = null;
 
-  const captions = {
-    comps: "Game plan, with the core cards you own",
-    hero: "Hero pick, adjusted for this lobby",
-    shop: "Shop scores on a real board",
-    discover: "Dark Gift options, ranked",
+  const light = (name) => {
+    felt.classList.toggle("focusing", name !== null);
+    felt.querySelectorAll(".layer").forEach((layer) => layer.classList.toggle("lit", layer.dataset.layer === name));
   };
 
-  const activateFeature = (target, moveFocus = false) => {
-    if (!target) return;
-
-    tabs.forEach((tab) => {
-      const selected = tab.dataset.target === target;
-      tab.setAttribute("aria-selected", String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-      if (selected && moveFocus) tab.focus();
+  buttons.forEach((button) => {
+    const name = button.dataset.show;
+    button.addEventListener("pointerenter", () => light(name));
+    button.addEventListener("pointerleave", () => light(pinned));
+    button.addEventListener("focus", () => light(name));
+    button.addEventListener("blur", () => light(pinned));
+    button.addEventListener("click", () => {
+      pinned = pinned === name ? null : name;
+      buttons.forEach((other) => other.setAttribute("aria-pressed", String(other.dataset.show === pinned)));
+      light(pinned);
     });
+  });
 
-    panels.forEach((panel) => {
-      panel.hidden = panel.id !== `panel-${target}`;
+  /* App screen tabs */
+
+  const tabs = Array.from(document.querySelectorAll(".tabs [role='tab']"));
+  const screen = document.querySelector("#screen");
+  const image = document.querySelector("#screen-image");
+  const zoomScreen = screen.querySelector(".zoom");
+
+  const select = (tab, focus) => {
+    tabs.forEach((other) => {
+      other.setAttribute("aria-selected", String(other === tab));
+      other.tabIndex = other === tab ? 0 : -1;
     });
-
-    shots.forEach((shot) => {
-      shot.classList.toggle("is-active", shot.dataset.feature === target);
-    });
-
-    if (caption) caption.textContent = captions[target] || "";
+    image.src = tab.dataset.src;
+    image.alt = tab.dataset.alt;
+    zoomScreen.dataset.zoom = tab.dataset.src;
+    screen.setAttribute("aria-labelledby", tab.id);
+    if (focus) tab.focus();
   };
 
   tabs.forEach((tab, index) => {
-    tab.addEventListener("click", () => activateFeature(tab.dataset.target));
-
+    tab.addEventListener("click", () => select(tab, false));
     tab.addEventListener("keydown", (event) => {
-      let nextIndex = null;
-
-      if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-        nextIndex = (index + 1) % tabs.length;
-      } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-        nextIndex = (index - 1 + tabs.length) % tabs.length;
-      } else if (event.key === "Home") {
-        nextIndex = 0;
-      } else if (event.key === "End") {
-        nextIndex = tabs.length - 1;
-      }
-
-      if (nextIndex === null) return;
+      const next = {
+        ArrowRight: (index + 1) % tabs.length,
+        ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (next === undefined) return;
       event.preventDefault();
-      activateFeature(tabs[nextIndex].dataset.target, true);
+      select(tabs[next], true);
     });
   });
 
-  /* Live pool figures ----------------------------------------------------- */
+  /* Click a screenshot to read it full size */
 
-  const pool = "https://hearthlens-pool.nebula-auth-relay.workers.dev";
-  const numberFormat = new Intl.NumberFormat("en-US");
-  const shortDate = new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "UTC",
-  });
-
-  const setStat = (name, value) => {
-    document.querySelectorAll(`[data-stat="${name}"]`).forEach((node) => {
-      node.textContent = value;
+  const viewer = document.querySelector(".viewer");
+  const viewerImage = viewer.querySelector("img");
+  if (typeof viewer.showModal === "function") {
+    document.querySelectorAll(".zoom").forEach((button) => {
+      button.addEventListener("click", () => {
+        viewerImage.src = button.dataset.zoom;
+        viewerImage.alt = button.querySelector("img").alt;
+        viewer.showModal();
+      });
     });
-  };
-
-  const getJson = async (url, signal) => {
-    const response = await fetch(url, {
-      signal,
-      cache: "no-store",
-      headers: { Accept: "application/json" },
+    viewer.addEventListener("click", (event) => {
+      if (event.target === viewer) viewer.close();
     });
-    if (!response.ok) throw new Error(`Pool request failed: ${response.status}`);
-    return response.json();
-  };
+  }
 
-  const loadPool = async () => {
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 8000);
+  /* Live pool size, shown only if it loads */
 
-    try {
-      const [metaResult, statsResult] = await Promise.allSettled([
-        getJson(`${pool}/v1/meta`, controller.signal),
-        getJson(`${pool}/v1/stats?mode=solo`, controller.signal),
-      ]);
-
-      if (metaResult.status === "fulfilled") {
-        const meta = metaResult.value;
-        const heroRows = Array.isArray(meta.heroes?.["100"]) ? meta.heroes["100"] : [];
-        const heroGames = heroRows.reduce((total, row) => {
-          const games = Number(Array.isArray(row) ? row[1] : 0);
-          return total + (Number.isFinite(games) ? games : 0);
-        }, 0);
-
-        const counts = {
-          heroes: numberFormat.format(heroRows.length || 0),
-          comps: numberFormat.format(Array.isArray(meta.comps) ? meta.comps.length : 0),
-          trinkets: numberFormat.format(Array.isArray(meta.trinkets) ? meta.trinkets.length : 0),
-          games: numberFormat.format(heroGames),
-        };
-
-        Object.entries(counts).forEach(([name, value]) => {
-          setStat(name, value);
-        });
-
-        const updated = new Date(meta.updated);
-        if (!Number.isNaN(updated.valueOf())) {
-          setStat("updated", `Pool updated ${shortDate.format(updated)} UTC`);
-        }
-      }
-
-      if (statsResult.status === "fulfilled") {
-        const games = Number(statsResult.value.games);
-        if (Number.isFinite(games)) {
-          setStat("shared", `shared games in this window: ${numberFormat.format(games)}`);
-        }
-      }
-    } catch {
-      /* The printed snapshot in the markup is the fallback. */
-    } finally {
-      window.clearTimeout(timer);
-    }
-  };
-
-  loadPool();
-
-  const year = document.querySelector("#year");
-  if (year) year.textContent = String(new Date().getFullYear());
+  const line = document.querySelector("#pool-line");
+  fetch("https://hearthlens-pool.nebula-auth-relay.workers.dev/v1/heroes?mode=solo", { signal: AbortSignal.timeout?.(8000) })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((stats) => {
+      if (!Number.isFinite(stats?.games) || stats.games < 1) return;
+      line.textContent = `Shared solo games in the last 30 days: ${stats.games.toLocaleString("en-US")}.`;
+      line.hidden = false;
+    })
+    .catch(() => {});
 })();

@@ -83,14 +83,17 @@ public sealed class BgCardsTests
 
         cards = CardDb.ApplySupplement(cards, db);
 
-        Assert.Equal(2, cards.Count);
+        Assert.Equal(3, cards.Count);
         var card = Assert.Single(cards, c => c.Id == "NEW_MINION");
         Assert.True(card.IsBattlegroundsPoolMinion);
         Assert.Equal(3, card.TechLevel);
         Assert.Equal(70001, card.BattlegroundsPremiumDbfId);
         Assert.Contains("DIVINE_SHIELD", card.Mechanics);
         Assert.Contains("MURLOC", card.Races);
-        Assert.DoesNotContain(cards, c => c.Id is "NEW_TOKEN" or "TIMEWARPED");
+        var timewarped = Assert.Single(cards, c => c.Id == "TIMEWARPED");
+        Assert.True(timewarped.IsBattlegroundsTimewarped);
+        Assert.False(timewarped.IsBattlegroundsPoolMinion);
+        Assert.DoesNotContain(cards, c => c.Id == "NEW_TOKEN");
     }
 
     private static List<Card> ParseCards(string json)

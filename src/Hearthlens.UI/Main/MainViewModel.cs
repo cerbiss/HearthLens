@@ -435,20 +435,24 @@ public sealed class MainViewModel : Observable
                 worst - best < 0.01 ? 1 : 1 - ((h.AveragePosition - best) / (worst - best) * 0.85)))
             .ToList();
 
+        // This season's guides come first (S, A, B), then the measured comps. A guide without games has no placement.
         var comps = meta.Comps
             .Select(c => (Comp: c, Placement: c.PlacementAtMmr.TryGetValue(Bracket, out var p) ? p : c.AveragePlacement))
-            .OrderBy(c => c.Placement)
+            .OrderBy(c => c.Comp.IsGuide ? 0 : 1)
+            .ThenBy(c => c.Comp.IsGuide ? c.Comp.PowerLevel switch { "S" => 0, "A" => 1, "B" => 2, _ => 3 } : 0)
+            .ThenBy(c => c.Placement)
             .ToList();
-        var cBest = comps.Count > 0 ? comps[0].Placement : 3;
-        var cWorst = comps.Count > 0 ? comps[^1].Placement : 5;
+        var measured = comps.Where(c => c.Comp.Measured).Select(c => c.Placement).ToList();
+        var cBest = measured.Count > 0 ? measured.Min() : 3;
+        var cWorst = measured.Count > 0 ? measured.Max() : 5;
         CompTiers = comps.Select((c, i) => new MetaCompRow(
                 i + 1,
                 c.Comp.Name,
                 string.Join(" · ", c.Comp.Tribes.Select(t => Races.Display(t, _cards.Locale))),
                 string.IsNullOrEmpty(c.Comp.PowerLevel) ? "–" : c.Comp.PowerLevel,
                 c.Comp.Difficulty,
-                c.Placement.ToString("0.00", CultureInfo.CurrentCulture),
-                cWorst - cBest < 0.01 ? 1 : 1 - ((c.Placement - cBest) / (cWorst - cBest) * 0.85),
+                c.Comp.Measured ? c.Placement.ToString("0.00", CultureInfo.CurrentCulture) : "—",
+                !c.Comp.Measured ? 0 : cWorst - cBest < 0.01 ? 1 : 1 - ((c.Placement - cBest) / (cWorst - cBest) * 0.85),
                 c.Comp.WhenToCommit ?? string.Empty,
                 string.Join(", ", c.Comp.Cards.Where(x => x.Status == "CORE").Select(x => _cards.NameOf(x.CardId)))))
             .ToList();

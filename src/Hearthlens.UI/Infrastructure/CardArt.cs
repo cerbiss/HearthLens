@@ -21,6 +21,9 @@ public enum ArtKind
 
     /// <summary>Full Battlegrounds card render.</summary>
     BattlegroundsCard,
+
+    /// <summary>Small Battlegrounds render for grids of tiles: a third of the download of the full one.</summary>
+    BattlegroundsThumb,
 }
 
 /// <summary>
@@ -40,7 +43,7 @@ public static class CardArt
     private const int MaxCachedImages = 160;
 
     private static readonly Queue<string> MemoryOrder = new();
-    private static readonly SemaphoreSlim Downloads = new(6);
+    private static readonly SemaphoreSlim Downloads = new(10);
 
     public static HttpClient? Http { get; set; }
 
@@ -64,12 +67,16 @@ public static class CardArt
     public static readonly AttachedProperty<string?> BattlegroundsCardProperty =
         AvaloniaProperty.RegisterAttached<Control, string?>("BattlegroundsCard", typeof(CardArt));
 
+    public static readonly AttachedProperty<string?> BattlegroundsThumbProperty =
+        AvaloniaProperty.RegisterAttached<Control, string?>("BattlegroundsThumb", typeof(CardArt));
+
     static CardArt()
     {
         TileProperty.Changed.AddClassHandler<Control>((c, e) => Apply(c, ArtKind.Tile, e.NewValue as string));
         PortraitProperty.Changed.AddClassHandler<Control>((c, e) => Apply(c, ArtKind.Portrait, e.NewValue as string));
         CardProperty.Changed.AddClassHandler<Control>((c, e) => Apply(c, ArtKind.Card, e.NewValue as string));
         BattlegroundsCardProperty.Changed.AddClassHandler<Control>((c, e) => Apply(c, ArtKind.BattlegroundsCard, e.NewValue as string));
+        BattlegroundsThumbProperty.Changed.AddClassHandler<Control>((c, e) => Apply(c, ArtKind.BattlegroundsThumb, e.NewValue as string));
     }
 
     public static string? GetTile(Control c) => c.GetValue(TileProperty);
@@ -80,6 +87,8 @@ public static class CardArt
     public static void SetCard(Control c, string? value) => c.SetValue(CardProperty, value);
     public static string? GetBattlegroundsCard(Control c) => c.GetValue(BattlegroundsCardProperty);
     public static void SetBattlegroundsCard(Control c, string? value) => c.SetValue(BattlegroundsCardProperty, value);
+    public static string? GetBattlegroundsThumb(Control c) => c.GetValue(BattlegroundsThumbProperty);
+    public static void SetBattlegroundsThumb(Control c, string? value) => c.SetValue(BattlegroundsThumbProperty, value);
 
     /// <summary>Number of image loads still in flight (the off-screen renderer waits for them).</summary>
     public static int InFlight => Pending.Count(p => !p.Value.IsCompleted);
@@ -116,6 +125,7 @@ public static class CardArt
         ArtKind.Tile => TileProperty,
         ArtKind.Portrait => PortraitProperty,
         ArtKind.Card => CardProperty,
+        ArtKind.BattlegroundsThumb => BattlegroundsThumbProperty,
         _ => BattlegroundsCardProperty,
     };
 
@@ -127,7 +137,17 @@ public static class CardArt
                 image.Source = source;
                 break;
             case Border border:
-                border.Background = source is null ? null : new ImageBrush(source) { Stretch = Stretch.UniformToFill, AlignmentX = AlignmentX.Right };
+                // A picture inside the circle, not a brush: a brush is drawn at layout size and then scaled up on large
+                // or high-DPI screens, which turns portraits into blocks.
+                Image? picture = null;
+                if (source is not null)
+                {
+                    picture = new Image { Source = source, Stretch = Stretch.UniformToFill };
+                    RenderOptions.SetBitmapInterpolationMode(picture, BitmapInterpolationMode.HighQuality);
+                }
+
+                border.ClipToBounds = true;
+                border.Child = picture;
                 break;
         }
     }
@@ -144,9 +164,15 @@ public static class CardArt
             ArtKind.Tile => ($"https://art.hearthstonejson.com/v1/tiles/{cardId}.png", "png"),
             ArtKind.Portrait => ($"https://art.hearthstonejson.com/v1/256x/{cardId}.jpg", "jpg"),
             ArtKind.Card => ($"https://art.hearthstonejson.com/v1/render/latest/{Locale}/512x/{cardId}.png", "png"),
+            ArtKind.BattlegroundsThumb => ($"https://art.hearthstonejson.com/v1/bgs/latest/{Locale}/256x/{cardId}.png", "png"),
             _ => ($"https://art.hearthstonejson.com/v1/bgs/latest/{Locale}/512x/{cardId}.png", "png"),
         };
-        var dirName = kind is ArtKind.Card or ArtKind.BattlegroundsCard ? $"{kind.ToString().ToLowerInvariant()}-512" : kind.ToString().ToLowerInvariant();
+        var dirName = kind switch
+        {
+            ArtKind.Card or ArtKind.BattlegroundsCard => $"{kind.ToString().ToLowerInvariant()}-512-{Locale}",
+            ArtKind.BattlegroundsThumb => $"battlegroundsthumb-256-{Locale}",
+            _ => kind.ToString().ToLowerInvariant(),
+        };
         var dir = Path.Combine(AppPaths.Images, dirName);
         var file = Path.Combine(dir, $"{cardId}.{ext}");
         Bitmap? image = null;
@@ -178,7 +204,13 @@ public static class CardArt
                 try
                 {
                     await using var stream = File.OpenRead(file);
-                    image = Bitmap.DecodeToWidth(stream, kind == ArtKind.Tile ? 256 : 200, BitmapInterpolationMode.HighQuality);
+                    var width = kind switch
+                    {
+                        ArtKind.Card or ArtKind.BattlegroundsCard => 512,
+                        ArtKind.Tile or ArtKind.BattlegroundsThumb => 256,
+                        _ => 200,
+                    };
+                    image = Bitmap.DecodeToWidth(stream, width, BitmapInterpolationMode.HighQuality);
                 }
                 catch (Exception ex) when (ex is not (OutOfMemoryException or IOException))
                 {

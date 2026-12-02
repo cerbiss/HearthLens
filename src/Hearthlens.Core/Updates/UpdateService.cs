@@ -34,9 +34,9 @@ public sealed record UpdateInfo(string Version, string AssetName, string Downloa
 /// </summary>
 public static class UpdateService
 {
-    public const string RepoOwner = "Dev-NotAqua";
+    public const string RepoOwner = "cerbiss";
 
-    public const string RepoName = "HeartLens";
+    public const string RepoName = "HearthLens";
 
     /// <summary>Where the newest published release is described. Drafts and pre-releases are never returned.</summary>
     public static string LatestApi => $"https://api.github.com/repos/{RepoOwner}/{RepoName}/releases/latest";

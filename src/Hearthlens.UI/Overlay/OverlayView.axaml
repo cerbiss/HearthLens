@@ -280,7 +280,7 @@
                 <StackPanel>
                     <Panel>
                         <Border CornerRadius="6" ClipToBounds="True" Background="#1A120A">
-                            <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="138" Height="190" Stretch="Uniform"
+                            <Image i:CardArt.BattlegroundsThumb="{Binding CardId}" Width="138" Height="190" Stretch="Uniform"
                                    RenderOptions.BitmapInterpolationMode="HighQuality" />
                         </Border>
                         <Border VerticalAlignment="Top" HorizontalAlignment="Right" Background="{DynamicResource Accent}" CornerRadius="5"
@@ -302,7 +302,7 @@
                         <TextBlock Text="{Binding Keywords}" FontSize="10.5" TextWrapping="Wrap" Margin="2,4,2,0" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <Image i:CardArt.BattlegroundsCard="{Binding CardId}" Width="78" Height="108" Stretch="Uniform"
+                <Image i:CardArt.BattlegroundsThumb="{Binding CardId}" Width="78" Height="108" Stretch="Uniform"
                        Classes="zoomImg" RenderTransformOrigin="1,0.5" />
                 <Border Width="78" Height="108" BorderBrush="{DynamicResource TierS}" BorderThickness="2" CornerRadius="6" IsVisible="{Binding Golden}" />
                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,0">
@@ -877,6 +877,12 @@
                             <Border DockPanel.Dock="Top" Margin="12,0,12,8" Padding="9,6" CornerRadius="6" Background="{DynamicResource AccentSoft}"
                                     BorderBrush="{DynamicResource AccentLine}" BorderThickness="1" IsVisible="{Binding DarkGift, Converter={StaticResource Truthy}}">
                                 <TextBlock Text="{Binding DarkGift}" FontSize="11.5" TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- Timewarped Tavern (Chronum shop, turns 6/9) -->
+                            <Border DockPanel.Dock="Top" Margin="12,0,12,8" Padding="9,6" CornerRadius="6" Background="{DynamicResource AccentSoft}"
+                                    BorderBrush="{DynamicResource AccentLine}" BorderThickness="1" IsVisible="{Binding TimewarpedTavern, Converter={StaticResource Truthy}}">
+                                <TextBlock Text="{Binding TimewarpedTavern}" FontSize="11.5" TextWrapping="Wrap" />
                             </Border>
 
                             <!-- Freeze reminder -->

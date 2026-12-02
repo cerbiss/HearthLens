@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Hearthlens.Core.Battlegrounds;
 using Hearthlens.Core.Pool;
+using Hearthlens.Core.Tracking;
 using Xunit;
 
 namespace Hearthlens.Tests;
@@ -83,6 +84,26 @@ public sealed class SeasonCompsTests
         Assert.Equal("undead_overflow", SeasonComps.MatchArchetype(["BG25_354", "BG30_129", "BG35_883"]));
         Assert.Null(SeasonComps.MatchArchetype(["BG25_354"]));
         Assert.Null(SeasonComps.MatchArchetype([]));
+    }
+
+    [Fact]
+    public void Shared_engine_cards_alone_do_not_name_a_comp()
+    {
+        // Drakkari Enchanter and Efficient Engineer are core to three guides.
+        Assert.Null(SeasonComps.MatchArchetype(["BG26_ICC_901", "BG31_301"]));
+        Assert.Equal("dragon_nether_drake", SeasonComps.MatchArchetype(["BG26_ICC_901", "BG31_301", "BG24_003"]));
+    }
+
+    [Fact]
+    public void Golden_copies_count_through_their_normal_card()
+    {
+        var board = new[] { "BG25_354_G", "BG30_129_G" }.Select(id => new BgMinion(id, id, 4, 4, true, 5, [])).ToList();
+        var details = PoolDetails.From(
+            new BgGameDetails(12, 6, 1, null, [], board, [], [], [], []),
+            null,
+            id => id.Replace("_G", string.Empty));
+
+        Assert.Equal("undead_overflow", details.Archetype);
     }
 
     [Fact]

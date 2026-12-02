@@ -22,7 +22,7 @@ public sealed class RatingChart : FrameworkElement
     {
         var w = ActualWidth;
         var h = ActualHeight;
-        if (w < 40 || h < 40)
+        if (w < 40 || h < 30)
         {
             return;
         }
@@ -39,8 +39,12 @@ public sealed class RatingChart : FrameworkElement
         if (points is null || points.Count < 2)
         {
             var empty = new FormattedText("Play a few rated Battlegrounds games to see your rating curve.", CultureInfo.CurrentCulture,
-                FlowDirection.LeftToRight, typeface, 12, faint, dpi);
-            dc.DrawText(empty, new Point((w - empty.Width) / 2, (h - empty.Height) / 2));
+                FlowDirection.LeftToRight, typeface, 12, faint, dpi)
+            {
+                MaxTextWidth = w - 16,
+                TextAlignment = TextAlignment.Center,
+            };
+            dc.DrawText(empty, new Point(8, (h - empty.Height) / 2));
             return;
         }
 

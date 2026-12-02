@@ -37,7 +37,7 @@ public sealed record PoolDetails(
     /// <summary>The season comp guide the final board matches, or null (see <see cref="SeasonComps.MatchArchetype"/>).</summary>
     public string? Archetype { get; init; }
 
-    internal static PoolDetails From(BgGameDetails d, Func<string, IReadOnlyList<string>>? races)
+    internal static PoolDetails From(BgGameDetails d, Func<string, IReadOnlyList<string>>? races, Func<string, string>? normalCard = null)
     {
         var board = d.Board
             .Where(m => m.CardType == "MINION" && m.CardId.Length > 0)
@@ -79,12 +79,13 @@ public sealed record PoolDetails(
                 .Select(c => c with { Picked = c.Picked.Where(c.Offered.Contains).Take(4).ToList() })
                 .ToList(),
             Plays = d.Plays.Take(300).ToList(),
-            Archetype = SeasonComps.MatchArchetype(board.Select(m => m.Card)),
+            // Golden copies have their own card ids; the guides list the normal ones.
+            Archetype = SeasonComps.MatchArchetype(board.Select(m => normalCard?.Invoke(m.Card) ?? m.Card)),
         };
     }
 
     /// <summary>What a game saved in the local history still holds: final board, tier, length and lobby tribes.</summary>
-    internal static PoolDetails? FromHistory(GameRecord record, Func<string, IReadOnlyList<string>>? races)
+    internal static PoolDetails? FromHistory(GameRecord record, Func<string, IReadOnlyList<string>>? races, Func<string, string>? normalCard = null)
     {
         if (record.TavernTier is < 1 or > 7)
         {
@@ -128,7 +129,8 @@ public sealed record PoolDetails(
             [],
             [])
         {
-            Archetype = SeasonComps.MatchArchetype(board.Select(m => m.Card)),
+            // Golden copies have their own card ids; the guides list the normal ones.
+            Archetype = SeasonComps.MatchArchetype(board.Select(m => normalCard?.Invoke(m.Card) ?? m.Card)),
         };
     }
 
@@ -185,19 +187,25 @@ public sealed record PoolGame(string GameId, string Mode, int Bracket, IReadOnly
         Func<string, string> baseHero,
         Func<string, IReadOnlyList<string>>? races = null,
         bool details = false,
-        string? secret = null)
+        string? secret = null,
+        Func<string, string>? normalCard = null)
     {
         var game = Basic(outcome.Mode, outcome.Placement, outcome.HeroCardId, outcome.RatingBefore, outcome.OfferedHeroes, outcome.Key, baseHero, secret);
-        return game is null ? null : game with { Details = details && outcome.Details is { } d ? PoolDetails.From(d, races) : null };
+        return game is null ? null : game with { Details = details && outcome.Details is { } d ? PoolDetails.From(d, races, normalCard) : null };
     }
 
     /// <summary>A game from the local history, sent once when the player agrees to share.</summary>
-    public static PoolGame? FromHistory(GameRecord record, string secret, Func<string, string> baseHero, Func<string, IReadOnlyList<string>>? races = null)
+    public static PoolGame? FromHistory(
+        GameRecord record,
+        string secret,
+        Func<string, string> baseHero,
+        Func<string, IReadOnlyList<string>>? races = null,
+        Func<string, string>? normalCard = null)
     {
         var game = Basic(record.Mode, record.Placement, record.HeroCardId, record.RatingBefore, null, record.Key, baseHero, secret);
         return game is null ? null : game with
         {
-            Details = PoolDetails.FromHistory(record, races),
+            Details = PoolDetails.FromHistory(record, races, normalCard),
             Day = (int)(record.StartedAt.ToUniversalTime() - DateTime.UnixEpoch).TotalDays,
             Source = "history",
         };

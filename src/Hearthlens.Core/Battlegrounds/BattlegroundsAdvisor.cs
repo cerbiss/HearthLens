@@ -104,6 +104,7 @@ public sealed class BattlegroundsAdvisor
             BestSpell = shop.Where(p => p.IsSpell && p.Score >= StrongSpellScore).OrderByDescending(p => p.Score).FirstOrDefault(),
             TrinketOptions = RankTrinkets(view.TrinketOptions, meta, bracket),
             DarkGiftAdvice = DarkGiftTip(view, shop),
+            TimewarpedTavernAdvice = TimewarpedTip(view, shop),
             DiscoverAdvice = discover,
             FreezeAdvice = FreezeTip(view, shop, target),
             Pairs = pairs,
@@ -211,14 +212,34 @@ public sealed class BattlegroundsAdvisor
 
     /// <summary>
     /// A comp is worth showing when at least one of its cards is in this patch's pool (and, outside Duos, is not a
-    /// Duos-exclusive card). Comps built only from cards the patch rotated out cannot be played.
+    /// Duos-exclusive card). Comps built only from cards the patch rotated out cannot be played. A season guide needs
+    /// all of its core cards: evergreen cards such as Brann would otherwise keep it on screen in other seasons.
     /// </summary>
     private static bool Playable(MetaComp comp, CardDb cards, bool duos) =>
-        comp.Cards.Count == 0 || comp.Cards.Any(card => Available(card.CardId, cards, duos));
+        comp.IsGuide
+            ? comp.Cards.Where(card => card.Status == "CORE").All(card => Available(card.CardId, cards, duos))
+            : comp.Cards.Count == 0 || comp.Cards.Any(card => Available(card.CardId, cards, duos));
 
     private static bool Available(string cardId, CardDb cards, bool duos) =>
         cards.InBattlegroundsPool(cardId)
         && (duos || cards.Get(cardId)?.IsBattlegroundsDuosExclusive != true);
+
+    /// <summary>
+    /// Timewarped Tavern (turns 6/9) replaces the normal shop: cards cost Chronum, no freeze/refresh.
+    /// Prioritize picks that fit the target comp or strengthen the board; Dark Gift may still appear in other seasons.
+    /// </summary>
+    private static string TimewarpedTip(BattlegroundsView view, IReadOnlyList<ShopPick> shop)
+    {
+        if (!view.TimewarpedTavernActive || view.InCombat)
+        {
+            return string.Empty;
+        }
+
+        var best = shop.Where(p => p.Best).OrderByDescending(p => p.Score).Take(2).Select(p => p.Name).ToList();
+        return best.Count > 0
+            ? $"Timewarped Tavern: spend Chronum on {string.Join(" or ", best)} — no Freeze/Refresh"
+            : "Timewarped Tavern: spend Chronum on cards that fit your comp or board — no Freeze/Refresh";
+    }
 
     /// <summary>
     /// The Dark Gift button discovers a minion carrying a Dark Gift. It beats a filler buy, but a shop
@@ -367,6 +388,7 @@ public sealed class BattlegroundsAdvisor
                 x.Comp.Id == PinnedCompId)
             {
                 Why = WhyComp(x.Comp, x.OwnedCore, x.Comp.Id == PinnedCompId, CompMode, lobbyKnown, owned, baseHero),
+                Measured = x.Comp.Measured,
                 LookFor = x.Comp.Cards
                     .Where(card => card.Status == "CORE" && !owned.ContainsKey(card.CardId))
                     .Where(card => Available(card.CardId, cards, view.IsDuos))

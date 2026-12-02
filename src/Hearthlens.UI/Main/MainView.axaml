@@ -15,7 +15,7 @@
         <i:FractionWidth x:Key="Fraction" />
 
         <DataTemplate x:Key="StatTileTemplate" x:DataType="m:StatTile">
-            <Border Classes="card" Margin="0,0,14,0" Padding="20,16" ToolTip.Tip="{Binding Detail}">
+            <Border Classes="card tile" Padding="20,16" ToolTip.Tip="{Binding Detail}">
                 <StackPanel>
                     <TextBlock Text="{Binding Label}" Classes="label" />
                     <TextBlock Text="{Binding Value}" Classes="stat" Margin="0,8,0,2" TextTrimming="CharacterEllipsis"
@@ -75,16 +75,25 @@
             <Setter Property="Margin" Value="1,8,0,26" />
         </Style>
         <Style Selector="ScrollViewer.page">
-            <Setter Property="Padding" Value="40,18,40,128" />
+            <Setter Property="Padding" Value="40,18,40,24" />
         </Style>
-        <Style Selector="Border.placeBar">
-            <Setter Property="Background" Value="{DynamicResource Negative}" />
+        <Style Selector="ProgressBar.placeBar">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Height" Value="12" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource Surface3}" />
+            <Setter Property="Foreground" Value="{DynamicResource Negative}" />
         </Style>
-        <Style Selector="Border.placeBar.top">
-            <Setter Property="Background" Value="{DynamicResource Positive}" />
+        <Style Selector="ProgressBar.placeBar.top">
+            <Setter Property="Foreground" Value="{DynamicResource Positive}" />
         </Style>
-        <Style Selector="Border.placeBar.first">
-            <Setter Property="Background" Value="{DynamicResource TierS}" />
+        <Style Selector="ProgressBar.placeBar.first">
+            <Setter Property="Foreground" Value="{DynamicResource TierS}" />
+        </Style>
+        <Style Selector="Border.tile">
+            <Setter Property="Margin" Value="0,0,14,0" />
         </Style>
         <!-- Settings rows with a segmented choice: label and a muted line left, segments right; dimmed while disabled. -->
         <Style Selector="Grid.choiceRow:disabled">
@@ -105,7 +114,7 @@
             <Setter Property="IsVisible" Value="False" />
         </Style>
         <Style Selector="m|MainView.compact ScrollViewer.page">
-            <Setter Property="Padding" Value="18,16,18,128" />
+            <Setter Property="Padding" Value="18,16,18,20" />
         </Style>
         <!-- Narrow: the segments drop under the explanation instead of squeezing the label. -->
         <Style Selector="m|MainView.compact Grid.choiceRow Border.choice">
@@ -118,7 +127,10 @@
         <Style Selector="m|MainView.compact Grid.choiceRow RadioButton.segment /template/ Border#Bd">
             <Setter Property="Padding" Value="9,5" />
         </Style>
-        <!-- The floating bar keeps its words; the toggle speaks for itself on phones. -->
+        <Style Selector="m|MainView.compact Border.tile">
+            <Setter Property="Margin" Value="0,0,14,12" />
+        </Style>
+        <!-- The live bar keeps its words; the toggle speaks for itself on phones. -->
         <Style Selector="m|MainView.compact CheckBox#OverlaySwitch /template/ ContentPresenter#Presenter">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -162,7 +174,7 @@
         <!-- ================= Content ================= -->
         <Border Grid.Column="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="1" CornerRadius="8"
                 Margin="0,10,10,10" ClipToBounds="True">
-            <Grid RowDefinitions="56,*">
+            <Grid RowDefinitions="52,*,Auto">
 
                 <!-- Top bar: the current task on the left, status and updates on the right. -->
                 <Border Grid.Row="0" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="0,0,0,1">
@@ -178,7 +190,7 @@
                                     <TextBlock Text="Hearthstone" FontSize="11.5" Margin="7,0,0,0" />
                                 </StackPanel>
                             </Border>
-                            <Border Classes="pill wide" Background="{DynamicResource Surface3}" Padding="11,5"
+                            <Border Classes="pill wide" Background="{DynamicResource Surface3}" Padding="11,5" IsVisible="{Binding HearthstoneRunning}"
                                     ToolTip.Tip="Read-only access to your rating and the lobby tribes (Windows only). Nothing hidden is ever read.">
                                 <StackPanel Orientation="Horizontal">
                                     <Ellipse Name="MemDot" Width="7" Height="7" Fill="{DynamicResource Faint}" />
@@ -213,7 +225,7 @@
                             <Border Classes="card">
                                 <DockPanel>
                                     <c:Ornament DockPanel.Dock="Top" Text="Battlegrounds rating" Icon="&#xF012A;" Size="13" Margin="0,0,0,12" />
-                                    <c:RatingChart Points="{Binding RatingPoints}" Height="200" />
+                                    <c:RatingChart Points="{Binding RatingPoints}" ChartHeight="200" />
                                 </DockPanel>
                             </Border>
                             <Border Name="PlacementCard" Grid.Column="2" Classes="card">
@@ -224,12 +236,9 @@
                                             <DataTemplate x:DataType="m:PlacementBar">
                                                 <Grid Height="25" ColumnDefinitions="22,*,70">
                                                     <TextBlock Text="{Binding Place}" Classes="caption" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                    <Border Grid.Column="1" Height="12" CornerRadius="3" Background="{DynamicResource Surface3}" VerticalAlignment="Center">
-                                                        <Border Classes="placeBar" Classes.top="{Binding Top}" Classes.first="{Binding First}"
-                                                                HorizontalAlignment="Left" CornerRadius="3" Opacity="0.85"
-                                                                Width="{Binding Fraction, Converter={StaticResource Fraction}, ConverterParameter=220}" />
-                                                    </Border>
-                                                    <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"><Run Text="{Binding Count, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Share, Mode=OneWay}" Foreground="{DynamicResource Muted}" /></TextBlock>
+                                                    <ProgressBar Grid.Column="1" Classes="placeBar" Classes.top="{Binding Top}" Classes.first="{Binding First}"
+                                                                 Minimum="0" Maximum="1" Value="{Binding Fraction}" />
+                                                    <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12"><Run Text="{Binding Count, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  ·  " /><Run Text="{Binding Share, Mode=OneWay}" Foreground="{DynamicResource Muted}" /></TextBlock>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -278,7 +287,7 @@
                         <Border Classes="card" Margin="0,0,0,24">
                             <DockPanel>
                                 <c:Ornament DockPanel.Dock="Top" Text="Rating" Icon="&#xF012A;" Size="13" Margin="0,0,0,12" />
-                                <c:RatingChart Points="{Binding RatingPoints}" Height="220" />
+                                <c:RatingChart Points="{Binding RatingPoints}" ChartHeight="220" />
                             </DockPanel>
                         </Border>
 
@@ -357,7 +366,7 @@
                         <!-- Comps -->
                         <Border Name="CompTierCard" Classes="card" IsVisible="False">
                             <StackPanel>
-                                <TextBlock Text="Board archetypes ranked by how well players who played them finished. Core cards are what the comp needs; tribes must be in your lobby."
+                                <TextBlock Text="This season's guide comps come first, by guide tier. The rest are ranked by how players who played them finished; a dash means nobody has measured that comp yet."
                                            Classes="caption" TextWrapping="Wrap" Margin="0,0,0,10" />
                                 <ItemsControl ItemsSource="{Binding CompTiers}">
                                     <ItemsControl.ItemTemplate>
@@ -537,7 +546,8 @@
                             <Border Classes="card" VerticalAlignment="Top">
                                 <StackPanel>
                                     <c:Ornament Text="Decks" Icon="&#xF0639;" Size="13" Margin="0,0,0,10" />
-                                    <TextBlock Text="Click a deck to see its matchups." Classes="caption" Margin="0,0,0,8" />
+                                    <TextBlock Text="Click a deck to see its matchups." Classes="caption" Margin="0,0,0,8"
+                                               IsVisible="{Binding Decks, Converter={StaticResource Truthy}}" />
                                     <ListBox Classes="plain selectable" ItemsSource="{Binding Decks}" SelectedItem="{Binding SelectedDeck}"
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                         <ListBox.ItemTemplate>
@@ -590,7 +600,7 @@
                 </ScrollViewer>
 
                 <!-- ===== History ===== -->
-                <Grid Name="PageHistory" Grid.Row="1" Margin="40,0,40,110" IsVisible="False" RowDefinitions="Auto,*">
+                <Grid Name="PageHistory" Grid.Row="1" Margin="40,18,40,16" IsVisible="False" RowDefinitions="Auto,*">
                     <Grid>
                         <StackPanel>
                             <TextBlock Text="History" Classes="display" />
@@ -784,10 +794,9 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- ===== Floating live bar: a slim paper slip, not a second window ===== -->
-                <Border Grid.Row="1" VerticalAlignment="Bottom" Margin="24,0,24,18" CornerRadius="5" Background="{DynamicResource Surface}"
-                        BorderBrush="{DynamicResource Outline}" BorderThickness="1" Padding="10,9,14,9"
-                        BoxShadow="0 4 20 0 #3D000000">
+                <!-- ===== Live bar: docked under the page, so it never covers content ===== -->
+                <Border Grid.Row="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource PanelEdge}" BorderThickness="0,1,0,0"
+                        Padding="18,9,20,9">
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                         <Border Name="LivePulse" Classes="wide" Width="38" Height="38" CornerRadius="19" Background="{DynamicResource Surface3}"
                                 BorderBrush="{DynamicResource PanelEdge}" BorderThickness="1" VerticalAlignment="Center">

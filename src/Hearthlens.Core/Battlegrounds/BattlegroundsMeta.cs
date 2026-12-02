@@ -50,6 +50,12 @@ public sealed record MetaComp(
 {
     /// <summary>Where the numbers come from: "stats" (base stats), "guide" (season guide, no numbers yet) or "live" (shared games).</summary>
     public string Source { get; init; } = "stats";
+
+    /// <summary>True when the comp comes from a season guide (with or without live numbers).</summary>
+    public bool IsGuide => Source != "stats";
+
+    /// <summary>False while a guide has no measured games: its placement is a ranking stand-in and must not be shown.</summary>
+    public bool Measured => Source != "guide";
 }
 
 /// <summary>

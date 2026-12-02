@@ -25,28 +25,33 @@ internal static class SeasonComps
     public static IReadOnlyList<MetaComp> All => Cached.Value;
 
     /// <summary>
-    /// The guide whose core cards the final board matches best (at least two core cards), or null. Ties go to the
-    /// comp with more matching cards overall. Recorded with each shared game so the stats pool can measure the comp.
+    /// The guide the final board is playing, or null. It needs at least two of the guide's core cards, one of them
+    /// core to no other guide: shared engines (Drakkari Enchanter with Efficient Engineer) do not say which comp it
+    /// is. Ties go to the comp with more matching cards. Pass normal (not golden) card ids. Recorded with each shared
+    /// game so the stats pool can measure the comp.
     /// </summary>
     public static string? MatchArchetype(IEnumerable<string> boardCards)
     {
         var board = new HashSet<string>(boardCards, StringComparer.Ordinal);
+        var coreUses = All.SelectMany(c => c.Cards.Where(x => x.Status == "CORE"))
+            .GroupBy(x => x.CardId, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         string? best = null;
         var bestCore = 0;
         var bestTotal = 0;
         foreach (var comp in All)
         {
-            var core = comp.Cards.Count(c => c.Status == "CORE" && board.Contains(c.CardId));
-            var total = comp.Cards.Count(c => board.Contains(c.CardId));
-            if (core < 2)
+            var core = comp.Cards.Where(c => c.Status == "CORE" && board.Contains(c.CardId)).ToList();
+            if (core.Count < 2 || !core.Any(c => coreUses[c.CardId] == 1))
             {
                 continue;
             }
 
-            if (core > bestCore || (core == bestCore && total > bestTotal))
+            var total = comp.Cards.Count(c => board.Contains(c.CardId));
+            if (core.Count > bestCore || (core.Count == bestCore && total > bestTotal))
             {
                 best = comp.Id;
-                bestCore = core;
+                bestCore = core.Count;
                 bestTotal = total;
             }
         }

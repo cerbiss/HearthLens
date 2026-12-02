@@ -7,7 +7,7 @@
 # Every package adds a menu entry, the icon and a desktop shortcut, and uninstalls cleanly.
 set -euo pipefail
 
-VERSION="${1:-0.12.5}"
+VERSION="${1:-0.13.1}"
 ARCH="${2:-x64}"
 case "$ARCH" in
   x64) DEB_ARCH=amd64; RPM_ARCH=x86_64; APPIMAGE_ARCH=x86_64 ;;
@@ -114,7 +114,7 @@ Version:        $VERSION
 Release:        1
 Summary:        $SUMMARY
 License:        Proprietary
-URL:            https://github.com/Dev-NotAqua/HeartLens
+URL:            https://github.com/cerbiss/HearthLens
 AutoReqProv:    no
 Requires:       libX11, libXext, libXi, libXrandr, libXcursor, libICE, libSM, fontconfig, libicu
 %global debug_package %{nil}

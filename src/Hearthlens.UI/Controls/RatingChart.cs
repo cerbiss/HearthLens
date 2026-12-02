@@ -13,10 +13,22 @@ public sealed class RatingChart : Control
     public static readonly StyledProperty<IReadOnlyList<RatingPoint>?> PointsProperty =
         AvaloniaProperty.Register<RatingChart, IReadOnlyList<RatingPoint>?>(nameof(Points));
 
+    public static readonly StyledProperty<double> ChartHeightProperty =
+        AvaloniaProperty.Register<RatingChart, double>(nameof(ChartHeight), 200);
+
+    /// <summary>Height without a curve to draw: a note does not need a whole chart's room.</summary>
+    private const double EmptyHeight = 72;
+
     static RatingChart()
     {
         AffectsRender<RatingChart>(PointsProperty, ThemeVariantScope.ActualThemeVariantProperty);
+        AffectsMeasure<RatingChart>(PointsProperty, ChartHeightProperty);
     }
+
+    public double ChartHeight { get => GetValue(ChartHeightProperty); set => SetValue(ChartHeightProperty, value); }
+
+    protected override Size MeasureOverride(Size availableSize) =>
+        new(0, Points is { Count: >= 2 } ? ChartHeight : EmptyHeight);
 
     public IReadOnlyList<RatingPoint>? Points { get => GetValue(PointsProperty); set => SetValue(PointsProperty, value); }
 
@@ -24,7 +36,7 @@ public sealed class RatingChart : Control
     {
         var w = Bounds.Width;
         var h = Bounds.Height;
-        if (w < 40 || h < 40)
+        if (w < 40 || h < 30)
         {
             return;
         }
@@ -39,8 +51,13 @@ public sealed class RatingChart : Control
         if (points is null || points.Count < 2)
         {
             var empty = new FormattedText("Play a few rated Battlegrounds games to see your rating curve.", CultureInfo.CurrentCulture,
-                FlowDirection.LeftToRight, typeface, 12, muted);
-            context.DrawText(empty, new Point((w - empty.Width) / 2, (h - empty.Height) / 2));
+                FlowDirection.LeftToRight, typeface, 12, muted)
+            {
+                // Wraps inside narrow windows instead of running past the card.
+                MaxTextWidth = w - 16,
+                TextAlignment = TextAlignment.Center,
+            };
+            context.DrawText(empty, new Point(8, (h - empty.Height) / 2));
             return;
         }
 

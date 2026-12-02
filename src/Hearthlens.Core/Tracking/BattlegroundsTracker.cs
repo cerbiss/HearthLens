@@ -393,6 +393,12 @@ public sealed class BattlegroundsTracker : IPowerListener
         var darkGift = game.Controlled(game.LocalPlayerId, "PLAY").FirstOrDefault(e => e.CardId.Contains("DarkGift", StringComparison.Ordinal));
         var anomalyDbf = game.GameEntity?.GetInt(GameTag.BaconAnomaly) ?? 0;
         var maxTier = game.LocalPlayerEntity?.GetInt(GameTag.BaconMaxTechLevel) ?? 0;
+        IReadOnlyList<BgMinion> shop = combat || !heroChosen ? Array.Empty<BgMinion>() : ShopCards(game).Select(ToMinion).ToList();
+        var discoverOptions = heroChosen && !game.CombatOnScreen ? PendingDiscover(game) : Array.Empty<BgDiscoverOption>();
+        var timewarpedActive = !combat && !game.CombatOnScreen && heroChosen
+            && (shop.Any(m => Cards.Get(m.CardId)?.IsBattlegroundsTimewarped == true)
+                || discoverOptions.Any(d => Cards.Get(d.CardId)?.IsBattlegroundsTimewarped == true)
+                || (game.BattlegroundsTurn is 6 or 9 && discoverOptions.Count > 0 && _discoverSource?.CardId.Contains("Timewarp", StringComparison.OrdinalIgnoreCase) == true));
 
         return new BattlegroundsView(
             game.BattlegroundsTurn,
@@ -415,17 +421,18 @@ public sealed class BattlegroundsTracker : IPowerListener
             anomalyDbf > 0 ? Cards.Get(anomalyDbf)?.Id : null,
             game.LocalPlayerEntity?.GetInt(GameTag.PlayerTriples) ?? 0,
             // Outside combat the opponent slot holds Bob's current offer (minions and tavern spells).
-            combat || !heroChosen ? Array.Empty<BgMinion>() : ShopCards(game).Select(ToMinion).ToList(),
+            shop,
             game.Controlled(game.LocalPlayerId, "HAND").Where(e => e.IsMinion && e.CardId.Length > 0).Select(e => e.CardId).ToList())
         {
             // A choice offered while the fight is still on screen waits until the player can see it.
             TrinketOptions = heroChosen && !game.CombatOnScreen ? PendingTrinkets() : Array.Empty<BgTrinketOption>(),
-            DiscoverOptions = heroChosen && !game.CombatOnScreen ? PendingDiscover(game) : Array.Empty<BgDiscoverOption>(),
+            DiscoverOptions = discoverOptions,
             DiscoverSource = _discoverOffer.Count == 0 ? null : DiscoverSourceLabel(_discoverSource),
             CombatOdds = combat ? _combatOdds : null,
             Trinkets = game.Controlled(game.LocalPlayerId, "PLAY").Where(IsTrinket).Select(e => e.CardId).Distinct().ToList(),
             DarkGiftReady = darkGift is not null && darkGift.GetInt("EXHAUSTED") == 0 && !combat,
             DarkGiftCost = darkGift?.GetInt(GameTag.Cost) ?? 0,
+            TimewarpedTavernActive = timewarpedActive,
             Gold = player is null ? 0 : Math.Max(0, player.GetInt("RESOURCES") + player.GetInt("TEMP_RESOURCES") - player.GetInt("RESOURCES_USED")),
             TavernUpgradeCost = LiveButtonCosts?.Upgrade,
             ButtonCosts = LiveButtonCosts,
@@ -487,6 +494,8 @@ public sealed class BattlegroundsTracker : IPowerListener
         {
             var id when id.StartsWith("TB_BaconShop_Triples", StringComparison.Ordinal) => "Triple reward",
             var id when id.StartsWith("BG36_MidGameEffect", StringComparison.Ordinal) => "Dark Gift",
+            var id when id.Contains("Timewarp", StringComparison.OrdinalIgnoreCase) || id.Contains("Chronum", StringComparison.OrdinalIgnoreCase) => "Timewarped Tavern",
+            _ when card?.IsBattlegroundsTimewarped == true => "Timewarped Tavern",
             _ => (card?.Type ?? source.CardType) switch
             {
                 "HERO_POWER" => "Hero power",

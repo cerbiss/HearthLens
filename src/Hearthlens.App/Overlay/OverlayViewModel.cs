@@ -165,6 +165,7 @@ public sealed class OverlayViewModel : Observable
     private IReadOnlyList<TrinketBadge> _trinketPicks = Array.Empty<TrinketBadge>();
     private IReadOnlyList<string> _ownedTrinkets = Array.Empty<string>();
     private string _darkGift = string.Empty;
+    private string _timewarpedTavern = string.Empty;
     private string _freeze = string.Empty;
     private ShopPlan? _shopPlan;
     private IReadOnlyList<string> _pairs = Array.Empty<string>();
@@ -203,6 +204,7 @@ public sealed class OverlayViewModel : Observable
     public IReadOnlyList<TrinketBadge> TrinketPicks { get => _trinketPicks; private set => Set(ref _trinketPicks, value); }
     public IReadOnlyList<string> OwnedTrinkets { get => _ownedTrinkets; private set => Set(ref _ownedTrinkets, value); }
     public string DarkGift { get => _darkGift; private set => Set(ref _darkGift, value); }
+    public string TimewarpedTavern { get => _timewarpedTavern; private set => Set(ref _timewarpedTavern, value); }
     public string Freeze { get => _freeze; private set => Set(ref _freeze, value); }
     public ShopPlan? ShopPlan { get => _shopPlan; private set => Set(ref _shopPlan, value); }
     public IReadOnlyList<string> Pairs { get => _pairs; private set => Set(ref _pairs, value); }
@@ -366,7 +368,7 @@ public sealed class OverlayViewModel : Observable
         ApplyPickSettings(settings);
         ShowHeroPick = bg is { IsHeroSelection: true } && ShowPickPanels && bg.HeroOptions.Count > 0;
         var playing = bg is { IsHeroSelection: false, HeroCardId: not null } && ShowPickPanels;
-        ShowComp = playing && (bg!.Comps.Count > 0 || bg.Trinkets.Count > 0 || bg.DarkGiftAdvice.Length > 0 || bg.Pairs.Count > 0 || bg.ShopPlan is not null);
+        ShowComp = playing && (bg!.Comps.Count > 0 || bg.Trinkets.Count > 0 || bg.DarkGiftAdvice.Length > 0 || bg.TimewarpedTavernAdvice.Length > 0 || bg.Pairs.Count > 0 || bg.ShopPlan is not null);
         ShowTrinkets = playing && bg!.TrinketOptions.Count > 0;
         ShowDiscover = playing && bg!.DiscoverAdvice.Count > 0;
         ShowOdds = settings.ShowCombatOdds && bg is { InCombat: true, CombatOdds: not null };
@@ -528,6 +530,7 @@ public sealed class OverlayViewModel : Observable
         DarkGift = highlight || view.DarkGiftAdvice.Length == 0
             ? view.DarkGiftAdvice
             : $"Dark Gift ready  ·  {(view.DarkGiftCost > 0 ? view.DarkGiftCost : 3)} gold";
+        TimewarpedTavern = view.TimewarpedTavernAdvice;
         Freeze = highlight ? view.FreezeAdvice : string.Empty;
         // "Stats only" keeps the plan's numbers but does not single out one turn-plan action.
         ShopPlan = highlight ? view.ShopPlan : null;
@@ -709,10 +712,10 @@ public sealed class OverlayViewModel : Observable
         c.Id,
         c.Name,
         string.IsNullOrEmpty(c.PowerLevel) ? "–" : c.PowerLevel,
-        c.AveragePlacement.ToString("0.00", CultureInfo.CurrentCulture),
+        c.Measured ? c.AveragePlacement.ToString("0.00", CultureInfo.CurrentCulture) : "—",
         c.HeroPlacement is { } h ? h.ToString("0.00", CultureInfo.CurrentCulture) : "—",
         c.Difficulty,
-        string.Join(" · ", c.Tribes.Select(t => Races.Display(t, _locale))),
+        c.Tribes.Count == 0 ? "Any tribe" : string.Join(" · ", c.Tribes.Select(t => Races.Display(t, _locale))),
         c.OwnedCore,
         c.Cards.Count(x => x.Status == "CORE"),
         c.IsTarget,

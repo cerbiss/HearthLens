@@ -184,6 +184,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="52" />
                         <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
 
@@ -214,7 +215,7 @@
 
                     <!-- ===== Home ===== -->
                     <ScrollViewer x:Name="PageOverview" Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="40,0,40,120">
+                        <StackPanel Margin="40,0,40,24">
                             <TextBlock Text="Home" Style="{StaticResource Display}" />
                             <StackPanel Style="{StaticResource PageSubtitle}">
                                 <TextBlock Style="{StaticResource Caption}" FontSize="14" VerticalAlignment="Center">
@@ -297,7 +298,7 @@
 
                     <!-- ===== Battlegrounds ===== -->
                     <ScrollViewer x:Name="PageBattlegrounds" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-                        <StackPanel Margin="40,0,40,120">
+                        <StackPanel Margin="40,0,40,24">
                             <Grid>
                                 <StackPanel>
                                     <TextBlock Text="Battlegrounds" Style="{StaticResource Display}" />
@@ -647,7 +648,7 @@
 
                     <!-- ===== Constructed ===== -->
                     <ScrollViewer x:Name="PageConstructed" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-                        <StackPanel Margin="40,0,40,120">
+                        <StackPanel Margin="40,0,40,24">
                             <TextBlock Text="Constructed" Style="{StaticResource Display}" />
                             <StackPanel Style="{StaticResource PageSubtitle}">
                                 <TextBlock Text="Deck win rates and matchups from your tracked games." Style="{StaticResource Caption}" FontSize="14" VerticalAlignment="Center" />
@@ -1114,7 +1115,7 @@
                     </ScrollViewer>
 
                     <!-- ===== History ===== -->
-                    <Grid x:Name="PageHistory" Grid.Row="1" Margin="40,0,40,110" Visibility="Collapsed">
+                    <Grid x:Name="PageHistory" Grid.Row="1" Margin="40,0,40,16" Visibility="Collapsed">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -1160,7 +1161,7 @@
 
                     <!-- ===== Settings ===== -->
                     <ScrollViewer x:Name="PageSettings" Grid.Row="1" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-                        <StackPanel Margin="40,0,40,120" MaxWidth="780" HorizontalAlignment="Left" ToggleButton.Checked="OnSettingChanged" ToggleButton.Unchecked="OnSettingChanged">
+                        <StackPanel Margin="40,0,40,24" MaxWidth="780" HorizontalAlignment="Left" ToggleButton.Checked="OnSettingChanged" ToggleButton.Unchecked="OnSettingChanged">
                             <TextBlock Text="Settings" Style="{StaticResource Display}" />
                             <StackPanel Style="{StaticResource PageSubtitle}">
                                 <TextBlock Text="Changes apply instantly." Style="{StaticResource Caption}" FontSize="14" VerticalAlignment="Center" />
@@ -1406,12 +1407,9 @@
                         </Grid>
                     </Border>
 
-                    <!-- ===== Floating live bar (like a now-playing bar) ===== -->
-                    <Border Grid.Row="1" VerticalAlignment="Bottom" Margin="24,0,24,18" CornerRadius="12" Background="{StaticResource Surface3}"
-                            BorderBrush="{StaticResource Outline}" BorderThickness="1" Padding="9,9,15,9">
-                        <Border.Effect>
-                            <DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Opacity="0.12" Color="Black" />
-                        </Border.Effect>
+                    <!-- ===== Live bar: docked under the page, so it never covers content ===== -->
+                    <Border Grid.Row="2" Background="{StaticResource Surface3}" BorderBrush="{StaticResource Outline}" BorderThickness="0,1,0,0"
+                            Padding="18,9,22,9">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />

@@ -108,7 +108,7 @@ Var FontModernRegular
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
 !define MUI_FINISHPAGE_RUN_TEXT "$(RunNow)"
 !define MUI_FINISHPAGE_LINK "Visit Hearthlens on GitHub"
-!define MUI_FINISHPAGE_LINK_LOCATION "https://github.com/Dev-NotAqua/HeartLens"
+!define MUI_FINISHPAGE_LINK_LOCATION "https://github.com/cerbiss/HearthLens"
 !define MUI_FINISHPAGE_NOREBOOTSUPPORT
 !insertmacro MUI_PAGE_FINISH
 

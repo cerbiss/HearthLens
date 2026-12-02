@@ -526,6 +526,12 @@ public partial class App : Application
 
     private IReadOnlyList<string> CardRaces(string cardId) => _cards.Get(cardId)?.Races ?? [];
 
+    /// <summary>The normal copy of a golden card (the card itself when it is not golden).</summary>
+    private string NormalCard(string cardId) =>
+        _cards.Get(cardId) is { BattlegroundsNormalDbfId: > 0 } golden && _cards.Get(golden.BattlegroundsNormalDbfId) is { } normal
+            ? normal.Id
+            : cardId;
+
     /// <summary>
     /// Once the player agrees to the full list, their Battlegrounds games from the last 30 days are shared once,
     /// 20 per request. Ids are stable, so a game already sent live is not stored twice.
@@ -544,7 +550,7 @@ public partial class App : Application
             var since = DateTime.Now.AddDays(-PoolClient.HistoryDays);
             var games = await Task.Run(() => _history.Since(since)
                 .Where(g => g.IsBattlegrounds)
-                .Select(g => PoolGame.FromHistory(g, secret, _cards.BaseHeroId, CardRaces))
+                .Select(g => PoolGame.FromHistory(g, secret, _cards.BaseHeroId, CardRaces, NormalCard))
                 .OfType<PoolGame>()
                 .ToList());
             foreach (var chunk in games.Chunk(PoolClient.MaxBatch))
@@ -576,7 +582,7 @@ public partial class App : Application
     {
         // The event fires again once the new rating is read; share the game only the first time.
         if (outcome.RatingAfter is null && PoolClient.Sharing(_settings)
-            && PoolGame.From(outcome, _cards.BaseHeroId, CardRaces, PoolClient.SharingDetails(_settings), PoolClient.Secret(_settings)) is { } game)
+            && PoolGame.From(outcome, _cards.BaseHeroId, CardRaces, PoolClient.SharingDetails(_settings), PoolClient.Secret(_settings), NormalCard) is { } game)
         {
             _ = PoolClient.SubmitAsync(_http, PoolClient.Endpoint(_settings), [PoolClient.Limit(game, _settings)]);
             _settingsDebounce.Stop();

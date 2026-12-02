@@ -126,53 +126,79 @@ public sealed class BgCardDb
         }
     }
 
-    private static async Task RefreshAsync(HttpClient http, string path, CancellationToken cancellationToken)
+    /// <summary>How many pages are fetched at once; the site allows 120 requests a minute.</summary>
+    private const int ParallelPages = 5;
+
+    private sealed record Page(IReadOnlyList<string> Items, int? Total, int? NextOffset);
+
+    private static async Task<Page?> GetPageAsync(HttpClient http, int offset, CancellationToken cancellationToken)
+    {
+        var url = string.Format(ListUrl, PageSize, offset);
+        using var doc = await GetJsonAsync(http, url, cancellationToken).ConfigureAwait(false);
+        if (doc is null || !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        int? total = null;
+        int? next = null;
+        if (doc.RootElement.TryGetProperty("pagination", out var pagination))
+        {
+            if (pagination.TryGetProperty("total", out var t) && t.ValueKind == JsonValueKind.Number)
+            {
+                total = t.GetInt32();
+            }
+
+            if (pagination.TryGetProperty("nextOffset", out var n) && n.ValueKind == JsonValueKind.Number)
+            {
+                next = n.GetInt32();
+            }
+        }
+
+        return new Page(data.EnumerateArray().Select(item => item.GetRawText()).ToList(), total, next);
+    }
+
+    internal static async Task RefreshAsync(HttpClient http, string path, CancellationToken cancellationToken)
     {
         var items = new List<string>();
-        var offset = 0;
-        var total = int.MaxValue;
         var complete = false;
-        for (var page = 0; page < MaxPages; page++)
+        var first = await GetPageAsync(http, 0, cancellationToken).ConfigureAwait(false);
+        if (first is not null)
         {
-            var url = string.Format(ListUrl, PageSize, offset);
-            using var doc = await GetJsonAsync(http, url, cancellationToken).ConfigureAwait(false);
-            if (doc is null || !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+            items.AddRange(first.Items);
+            if (first.Total is { } total && first.Items.Count == PageSize && (first.NextOffset ?? PageSize) == PageSize)
             {
-                break;
-            }
-
-            var count = 0;
-            foreach (var item in data.EnumerateArray())
-            {
-                items.Add(item.GetRawText());
-                count++;
-            }
-
-            if (doc.RootElement.TryGetProperty("pagination", out var pagination))
-            {
-                if (pagination.TryGetProperty("total", out var t) && t.ValueKind == JsonValueKind.Number)
-                {
-                    total = t.GetInt32();
-                }
-
-                if (pagination.TryGetProperty("nextOffset", out var next) && next.ValueKind == JsonValueKind.Number)
-                {
-                    offset = next.GetInt32();
-                }
-                else
-                {
-                    offset += count;
-                }
+                // The size of the list is known: fetch the other pages together, then join them in order.
+                var offsets = Enumerable.Range(1, MaxPages - 1).Select(i => i * PageSize).Where(o => o < total).ToList();
+                var rest = new Page?[offsets.Count];
+                await Parallel.ForEachAsync(
+                    Enumerable.Range(0, offsets.Count),
+                    new ParallelOptions { MaxDegreeOfParallelism = ParallelPages, CancellationToken = cancellationToken },
+                    async (i, token) => rest[i] = await GetPageAsync(http, offsets[i], token).ConfigureAwait(false)).ConfigureAwait(false);
+                complete = rest.All(page => page is not null) && (offsets.Count + 1) * PageSize >= total;
+                items.AddRange(rest.TakeWhile(page => page is not null).SelectMany(page => page!.Items));
             }
             else
             {
-                offset += count;
-            }
+                var page = first;
+                var offset = 0;
+                for (var fetched = 1; ; fetched++)
+                {
+                    offset = page.NextOffset ?? offset + page.Items.Count;
+                    if (page.Items.Count < PageSize || offset >= (page.Total ?? int.MaxValue))
+                    {
+                        complete = true;
+                        break;
+                    }
 
-            if (count < PageSize || offset >= total)
-            {
-                complete = true;
-                break;
+                    if (fetched >= MaxPages || await GetPageAsync(http, offset, cancellationToken).ConfigureAwait(false) is not { } following)
+                    {
+                        break;
+                    }
+
+                    page = following;
+                    items.AddRange(page.Items);
+                }
             }
         }
 

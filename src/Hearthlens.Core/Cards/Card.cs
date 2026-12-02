@@ -42,6 +42,8 @@ public sealed class Card
 
     public bool IsBattlegroundsDuosExclusive { get; init; }
 
+    public bool IsBattlegroundsTimewarped { get; init; }
+
     public int BattlegroundsPremiumDbfId { get; init; }
 
     public int BattlegroundsNormalDbfId { get; init; }

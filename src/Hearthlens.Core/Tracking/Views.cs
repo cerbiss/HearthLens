@@ -103,6 +103,9 @@ public sealed record CompAdvice(
     /// <summary>Plain-language reason the advisor suggests this comp, e.g. "You have 2 of 4 core cards".</summary>
     public string Why { get; init; } = string.Empty;
 
+    /// <summary>False for a guide nobody has measured yet: show no average placement.</summary>
+    public bool Measured { get; init; } = true;
+
     /// <summary>Missing core cards from tavern tiers you can reach soon, lowest tier first ("Name (T3)").</summary>
     public IReadOnlyList<string> LookFor { get; init; } = Array.Empty<string>();
 }
@@ -273,6 +276,12 @@ public sealed record BattlegroundsView(
 
     /// <summary>Advisor tip about the Dark Gift button, empty when there is nothing to say.</summary>
     public string DarkGiftAdvice { get; init; } = string.Empty;
+
+    /// <summary>True when the player is in the Timewarped Tavern (turn 6/9 special shop) or timewarped offers are active.</summary>
+    public bool TimewarpedTavernActive { get; init; }
+
+    /// <summary>Advisor tip about the Timewarped Tavern, empty when there is nothing to say.</summary>
+    public string TimewarpedTavernAdvice { get; init; } = string.Empty;
 
     /// <summary>Minions of an open Discover choice, in on-screen order (empty when none is open).</summary>
     public IReadOnlyList<BgDiscoverOption> DiscoverOptions { get; init; } = Array.Empty<BgDiscoverOption>();

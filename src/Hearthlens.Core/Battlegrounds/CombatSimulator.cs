@@ -252,13 +252,15 @@ public static class CombatSimulator
     }
 
     /// <summary>
-    /// Minions with unknown effects, plus player-level extras that the combat-relevance table marks as changing a fight.
-    /// Unknown extras (hero powers, trinkets, cards newer than the table) cannot be classified and are not counted.
+    /// Minions with unknown effects, plus player-level extras that change a fight or are unknown to the relevance table.
+    /// Unknown extras are counted as unsimulated to avoid overstating accuracy.
     /// </summary>
     private static int Unsimulated(SimSide side, bool isOpponent, EffectRegistry effects) =>
         side.Minions.Count(m => m.HasUnsimulatedEffect)
-        + side.Extras.Count(id => CombatRelevance.Find(id) is { Relevance: Relevance.Relevant }
-                                  && !effects.Implements(id, golden: false, isOpponent));
+        + side.Extras.Count(id =>
+            id.Length > 0
+            && !effects.Implements(id, golden: false, isOpponent: isOpponent)
+            && (CombatRelevance.Find(id) is not { Relevance: Relevance.None or Relevance.Resolved }));
 
     /// <summary>Runs one fight with the given random source and returns the survivors (and a log when <paramref name="trace"/>).</summary>
     /// <remarks>Tests can pass a <see cref="Random"/> subclass overriding <see cref="Random.Next(int)"/> to script every random pick.</remarks>

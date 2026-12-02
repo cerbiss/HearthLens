@@ -25,6 +25,7 @@ public static class Tokens
     public const string AmalgamId = "TB_BaconShop_HP_033t";
     public const string OzumatsTentacleId = "BG23_HERO_201pt";
     public const string OnyxianWhelpId = "BG22_HERO_305t";
+    public const string ImpId = "BG_BRM_006t";
 
     /// <summary>2/2 Beast (golden 4/4). Buzzing Vermin, Forest Rover, Turquoise Skitterer, Ravaging Scorpid.</summary>
     public static SimMinion Beetle(bool golden = false) => Make(BeetleId, 2, 2, Tribe.Beast, golden);
@@ -70,6 +71,9 @@ public static class Tokens
 
     /// <summary>1/1 Dragon (golden 2/2) that attacks immediately. Onyxia's hero power.</summary>
     public static SimMinion OnyxianWhelp(bool golden = false) => Make(OnyxianWhelpId, 1, 1, Tribe.Dragon, golden);
+
+    /// <summary>1/1 with no type (golden 2/2). Icky Imp.</summary>
+    public static SimMinion Imp(bool golden = false) => Make(ImpId, 1, 1, Tribe.None, golden);
 
     /// <summary>A token with printed stats; golden doubles them.</summary>
     public static SimMinion Make(string cardId, int attack, int health, Tribe tribes, bool golden = false, Keyword keywords = Keyword.None,

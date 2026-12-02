@@ -34,6 +34,9 @@ public sealed record PoolDetails(
     /// <summary>Cards played from hand.</summary>
     public IReadOnlyList<BgPlay> Plays { get; init; } = [];
 
+    /// <summary>The season comp guide the final board matches, or null (see <see cref="SeasonComps.MatchArchetype"/>).</summary>
+    public string? Archetype { get; init; }
+
     internal static PoolDetails From(BgGameDetails d, Func<string, IReadOnlyList<string>>? races)
     {
         var board = d.Board
@@ -76,6 +79,7 @@ public sealed record PoolDetails(
                 .Select(c => c with { Picked = c.Picked.Where(c.Offered.Contains).Take(4).ToList() })
                 .ToList(),
             Plays = d.Plays.Take(300).ToList(),
+            Archetype = SeasonComps.MatchArchetype(board.Select(m => m.Card)),
         };
     }
 
@@ -122,7 +126,10 @@ public sealed record PoolDetails(
             [],
             [],
             [],
-            []);
+            [])
+        {
+            Archetype = SeasonComps.MatchArchetype(board.Select(m => m.Card)),
+        };
     }
 
     private static List<string> CleanTribes(IEnumerable<string> tribes) =>
@@ -320,6 +327,7 @@ public static class PoolClient
         row["anomaly"] = d.Anomaly;
         row["tribes"] = d.Tribes;
         row["comp"] = d.Comp;
+        row["archetype"] = d.Archetype;
         row["board"] = d.Board.Select(m => new { c = m.Card, g = m.Golden, a = m.Attack, h = m.Health });
         row["trinkets"] = new { o = d.TrinketsOffered, p = d.Trinkets };
         row["tierups"] = d.TierUps.Select(t => new[] { t.Turn, t.Tier });
@@ -385,7 +393,8 @@ public static class PoolClient
 
         var baseMeta = await baseTask.ConfigureAwait(false);
         var pool = await poolTask.ConfigureAwait(false);
-        return baseMeta is null ? pool : pool is null ? baseMeta : Merge(baseMeta, pool);
+        var meta = baseMeta is null ? pool : pool is null ? baseMeta : Merge(baseMeta, pool);
+        return meta?.WithGuideComps(SeasonComps.All).WithLiveArchetypes();
     }
 
     private static async Task<BattlegroundsMeta?> LoadBaseMetaAsync(HttpClient http, string endpoint, CancellationToken cancellationToken)
@@ -427,6 +436,7 @@ public static class PoolClient
         {
             Tribes = pool.Tribes,
             SharedGames = pool.SharedGames,
+            LiveArchetypes = pool.LiveArchetypes,
         };
     }
 
@@ -841,6 +851,15 @@ public static class PoolClient
             }
         }
 
+        var liveArchetypes = new Dictionary<string, (int Games, double Placement)>(StringComparer.Ordinal);
+        foreach (var a in Array(root, "archetypes"))
+        {
+            if (Text(a, "archetype") is { Length: > 0 } archetype)
+            {
+                liveArchetypes[archetype] = (Int(a, "games"), Number(a, "avgPlacement"));
+            }
+        }
+
         var tribes = Array(root, "comps")
             .Select(c => new PoolTribe(Text(c, "comp") ?? string.Empty, Int(c, "games"), Number(c, "avgPlacement"), Number(c, "top"), Number(c, "first")))
             .Where(t => t.Tribe.Length > 0 && t.Games >= MinGames)
@@ -861,6 +880,7 @@ public static class PoolClient
             Tribes = tribes,
             SharedGames = Int(root, "games"),
             SharedHeroRows = allHeroes,
+            LiveArchetypes = liveArchetypes,
         };
     }
 

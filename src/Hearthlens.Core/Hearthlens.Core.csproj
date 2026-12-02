@@ -16,4 +16,8 @@
     <InternalsVisibleTo Include="Hearthlens.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Battlegrounds\Data\season-comps.json" LogicalName="Hearthlens.Core.season-comps.json" />
+  </ItemGroup>
+
 </Project>

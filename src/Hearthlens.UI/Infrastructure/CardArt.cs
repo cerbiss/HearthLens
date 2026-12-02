@@ -16,6 +16,9 @@ public enum ArtKind
     /// <summary>Square card art crop, used for hero portraits.</summary>
     Portrait,
 
+    /// <summary>Full constructed card render.</summary>
+    Card,
+
     /// <summary>Full Battlegrounds card render.</summary>
     BattlegroundsCard,
 }
@@ -55,6 +58,9 @@ public static class CardArt
     public static readonly AttachedProperty<string?> PortraitProperty =
         AvaloniaProperty.RegisterAttached<Control, string?>("Portrait", typeof(CardArt));
 
+    public static readonly AttachedProperty<string?> CardProperty =
+        AvaloniaProperty.RegisterAttached<Control, string?>("Card", typeof(CardArt));
+
     public static readonly AttachedProperty<string?> BattlegroundsCardProperty =
         AvaloniaProperty.RegisterAttached<Control, string?>("BattlegroundsCard", typeof(CardArt));
 
@@ -62,6 +68,7 @@ public static class CardArt
     {
         TileProperty.Changed.AddClassHandler<Control>((c, e) => Apply(c, ArtKind.Tile, e.NewValue as string));
         PortraitProperty.Changed.AddClassHandler<Control>((c, e) => Apply(c, ArtKind.Portrait, e.NewValue as string));
+        CardProperty.Changed.AddClassHandler<Control>((c, e) => Apply(c, ArtKind.Card, e.NewValue as string));
         BattlegroundsCardProperty.Changed.AddClassHandler<Control>((c, e) => Apply(c, ArtKind.BattlegroundsCard, e.NewValue as string));
     }
 
@@ -69,6 +76,8 @@ public static class CardArt
     public static void SetTile(Control c, string? value) => c.SetValue(TileProperty, value);
     public static string? GetPortrait(Control c) => c.GetValue(PortraitProperty);
     public static void SetPortrait(Control c, string? value) => c.SetValue(PortraitProperty, value);
+    public static string? GetCard(Control c) => c.GetValue(CardProperty);
+    public static void SetCard(Control c, string? value) => c.SetValue(CardProperty, value);
     public static string? GetBattlegroundsCard(Control c) => c.GetValue(BattlegroundsCardProperty);
     public static void SetBattlegroundsCard(Control c, string? value) => c.SetValue(BattlegroundsCardProperty, value);
 
@@ -106,6 +115,7 @@ public static class CardArt
     {
         ArtKind.Tile => TileProperty,
         ArtKind.Portrait => PortraitProperty,
+        ArtKind.Card => CardProperty,
         _ => BattlegroundsCardProperty,
     };
 
@@ -133,9 +143,11 @@ public static class CardArt
         {
             ArtKind.Tile => ($"https://art.hearthstonejson.com/v1/tiles/{cardId}.png", "png"),
             ArtKind.Portrait => ($"https://art.hearthstonejson.com/v1/256x/{cardId}.jpg", "jpg"),
-            _ => ($"https://art.hearthstonejson.com/v1/bgs/latest/{Locale}/256x/{cardId}.png", "png"),
+            ArtKind.Card => ($"https://art.hearthstonejson.com/v1/render/latest/{Locale}/512x/{cardId}.png", "png"),
+            _ => ($"https://art.hearthstonejson.com/v1/bgs/latest/{Locale}/512x/{cardId}.png", "png"),
         };
-        var dir = Path.Combine(AppPaths.Images, kind.ToString().ToLowerInvariant());
+        var dirName = kind is ArtKind.Card or ArtKind.BattlegroundsCard ? $"{kind.ToString().ToLowerInvariant()}-512" : kind.ToString().ToLowerInvariant();
+        var dir = Path.Combine(AppPaths.Images, dirName);
         var file = Path.Combine(dir, $"{cardId}.{ext}");
         Bitmap? image = null;
         if (Unreadable.ContainsKey(Key(kind, cardId)))
